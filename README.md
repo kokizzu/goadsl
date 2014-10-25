@@ -16,6 +16,7 @@ ChangeLog:
 * 2014-09-22 added SliceDeque (Rizal)
 * 2014-10-02 added LinkBST (Dikaimin)
 * 2014-10-25 added BinarySearch (Alvreda Ivena)
+* 2014-10-25 added InterpolationSearch (Alvreda Ivena)
 
 TODO:
 =====
@@ -39,4 +40,4 @@ BOUNTY:
 * implement SliceHeap +200, BSTHeap +200
 * implement Trie +400, CompressedTrie +1200, BurstTrie +1600, HATTrie +2000
 * implement QuickSort, HeapSort, MergeSort, CombSort, etc, that allow Less interface etc +500 each
-* implement JumpSearch, InterpolationSearch +200 each
+* implement JumpSearch +200 each
