@@ -15,8 +15,7 @@ ChangeLog:
 * 2014-09-22 added singly circular linked list and doubly circular linked list (Dikaimin)
 * 2014-09-22 added SliceDeque (Rizal)
 * 2014-10-02 added LinkBST (Dikaimin)
-* 2014-10-25 added BinarySearch (Alvreda Ivena)
-* 2014-10-25 added InterpolationSearch (Alvreda Ivena)
+* 2014-10-25 added BinarySearch and InterpolationSearch (Alvreda Ivena)
 
 TODO:
 =====
