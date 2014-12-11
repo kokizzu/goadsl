@@ -1,6 +1,0 @@
-Before: 3 9 8 13 3 7 3 19 11 6 
-After: 3 3 3 6 7 8 9 11 13 19 
-
-Before: Ruby Emerald Sapphire 
-After: Emerald Ruby Sapphire 
-
