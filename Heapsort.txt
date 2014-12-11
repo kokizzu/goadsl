@@ -1,0 +1,5 @@
+Before: 18 0 0 13 5 3 4 0 11 13 
+After: 0 0 0 3 4 5 11 13 13 18 
+
+Before: Ruby Emerald Sapphire 
+After: Emerald Ruby Sapphire 
