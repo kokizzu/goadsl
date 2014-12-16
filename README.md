@@ -23,6 +23,7 @@ ChangeLog:
 * 2014-12-14 added RadixTree (Ahalim)
 * 2014-12-15 added BinarySearch (Siti)
 * 2014-12-15 added SliceHeap (Siti)
+* 2014-12-16 added AvlTree (Alvreda)
 
 TODO:
 =====
