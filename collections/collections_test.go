@@ -175,6 +175,59 @@ func TestCircularListRotationAndRemoval(t *testing.T) {
 	}
 }
 
+func TestSinglyLinkedListMutationAndReuse(t *testing.T) {
+	var list SinglyLinkedList[string]
+	list.PushBack("b")
+	list.PushFront("a")
+	list.PushBack("d")
+	if !list.Insert(2, "c") || !reflect.DeepEqual(list.Values(), []string{"a", "b", "c", "d"}) {
+		t.Fatalf("insert result: %v", list.Values())
+	}
+	if got, ok := list.Remove(2); !ok || got != "c" {
+		t.Fatalf("remove = %q, %v", got, ok)
+	}
+	if got, ok := list.PopFront(); !ok || got != "a" {
+		t.Fatalf("pop front = %q, %v", got, ok)
+	}
+	if got, ok := list.PopFront(); !ok || got != "b" {
+		t.Fatalf("pop front = %q, %v", got, ok)
+	}
+	if got, ok := list.PopFront(); !ok || got != "d" || !list.Empty() || list.tail != nil {
+		t.Fatalf("last pop = %q, %v; len %d", got, ok, list.Len())
+	}
+	if _, ok := list.PopFront(); ok {
+		t.Fatal("popped from empty singly linked list")
+	}
+}
+
+func TestCircularSinglyListRotationsAndEnds(t *testing.T) {
+	var list CircularSinglyList[int]
+	list.PushBack(1)
+	list.PushBack(2)
+	list.PushFront(0)
+	if !reflect.DeepEqual(list.Values(), []int{0, 1, 2}) || list.tail.next != list.head {
+		t.Fatalf("initial ring = %v", list.Values())
+	}
+	if !list.RotateForward() || !reflect.DeepEqual(list.Values(), []int{1, 2, 0}) {
+		t.Fatalf("forward rotation = %v", list.Values())
+	}
+	if !list.RotateBackward() || !reflect.DeepEqual(list.Values(), []int{0, 1, 2}) {
+		t.Fatalf("backward rotation = %v", list.Values())
+	}
+	if got, ok := list.PopBack(); !ok || got != 2 || list.tail.next != list.head {
+		t.Fatalf("pop back = %d, %v", got, ok)
+	}
+	if got, ok := list.PopFront(); !ok || got != 0 {
+		t.Fatalf("pop front = %d, %v", got, ok)
+	}
+	if got, ok := list.PopBack(); !ok || got != 1 || !list.Empty() {
+		t.Fatalf("last pop = %d, %v", got, ok)
+	}
+	if _, ok := list.PopBack(); ok {
+		t.Fatal("popped from empty singly circular list")
+	}
+}
+
 func dequeValues[T any](d *Deque[T]) []T {
 	values := make([]T, 0, d.Len())
 	for i := 0; i < d.Len(); i++ {

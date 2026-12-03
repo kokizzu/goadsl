@@ -549,6 +549,240 @@ type circularNode[T any] struct {
 	prev, next *circularNode[T]
 }
 
+// SinglyLinkedList is a zero-value-ready singly linked sequence.
+type SinglyLinkedList[T any] struct {
+	head *singlyNode[T]
+	tail *singlyNode[T]
+	size int
+}
+
+type singlyNode[T any] struct {
+	value T
+	next  *singlyNode[T]
+}
+
+func (l *SinglyLinkedList[T]) Len() int { return l.size }
+func (l *SinglyLinkedList[T]) Empty() bool { return l.size == 0 }
+
+func (l *SinglyLinkedList[T]) PushFront(value T) {
+	node := &singlyNode[T]{value: value, next: l.head}
+	l.head = node
+	if l.tail == nil {
+		l.tail = node
+	}
+	l.size++
+}
+
+func (l *SinglyLinkedList[T]) PushBack(value T) {
+	node := &singlyNode[T]{value: value}
+	if l.tail == nil {
+		l.head = node
+	} else {
+		l.tail.next = node
+	}
+	l.tail = node
+	l.size++
+}
+
+func (l *SinglyLinkedList[T]) PopFront() (T, bool) {
+	var zero T
+	if l.head == nil {
+		return zero, false
+	}
+	node := l.head
+	l.head = node.next
+	if l.head == nil {
+		l.tail = nil
+	}
+	l.size--
+	value := node.value
+	node.value, node.next = zero, nil
+	return value, true
+}
+
+func (l *SinglyLinkedList[T]) At(index int) (T, bool) {
+	var zero T
+	if index < 0 || index >= l.size {
+		return zero, false
+	}
+	node := l.head
+	for i := 0; i < index; i++ {
+		node = node.next
+	}
+	return node.value, true
+}
+
+// Insert inserts before index and reports whether index was valid.
+func (l *SinglyLinkedList[T]) Insert(index int, value T) bool {
+	if index < 0 || index > l.size {
+		return false
+	}
+	if index == 0 {
+		l.PushFront(value)
+		return true
+	}
+	if index == l.size {
+		l.PushBack(value)
+		return true
+	}
+	prev := l.head
+	for i := 1; i < index; i++ {
+		prev = prev.next
+	}
+	prev.next = &singlyNode[T]{value: value, next: prev.next}
+	l.size++
+	return true
+}
+
+func (l *SinglyLinkedList[T]) Remove(index int) (T, bool) {
+	var zero T
+	if index < 0 || index >= l.size {
+		return zero, false
+	}
+	if index == 0 {
+		return l.PopFront()
+	}
+	prev := l.head
+	for i := 1; i < index; i++ {
+		prev = prev.next
+	}
+	node := prev.next
+	prev.next = node.next
+	if node == l.tail {
+		l.tail = prev
+	}
+	l.size--
+	value := node.value
+	node.value, node.next = zero, nil
+	return value, true
+}
+
+func (l *SinglyLinkedList[T]) Values() []T {
+	values := make([]T, 0, l.size)
+	for node := l.head; node != nil; node = node.next {
+		values = append(values, node.value)
+	}
+	return values
+}
+
+// CircularSinglyList is a zero-value-ready singly linked ring.
+type CircularSinglyList[T any] struct {
+	head *singlyNode[T]
+	tail *singlyNode[T]
+	size int
+}
+
+func (l *CircularSinglyList[T]) Len() int { return l.size }
+func (l *CircularSinglyList[T]) Empty() bool { return l.size == 0 }
+
+func (l *CircularSinglyList[T]) PushFront(value T) {
+	node := &singlyNode[T]{value: value}
+	if l.head == nil {
+		node.next = node
+		l.head, l.tail = node, node
+	} else {
+		node.next = l.head
+		l.tail.next = node
+		l.head = node
+	}
+	l.size++
+}
+
+func (l *CircularSinglyList[T]) PushBack(value T) {
+	node := &singlyNode[T]{value: value}
+	if l.head == nil {
+		node.next = node
+		l.head, l.tail = node, node
+	} else {
+		node.next = l.head
+		l.tail.next = node
+		l.tail = node
+	}
+	l.size++
+}
+
+func (l *CircularSinglyList[T]) PopFront() (T, bool) {
+	var zero T
+	if l.head == nil {
+		return zero, false
+	}
+	node := l.head
+	if l.size == 1 {
+		l.head, l.tail = nil, nil
+	} else {
+		l.head = node.next
+		l.tail.next = l.head
+	}
+	l.size--
+	value := node.value
+	node.value, node.next = zero, nil
+	return value, true
+}
+
+func (l *CircularSinglyList[T]) PopBack() (T, bool) {
+	var zero T
+	if l.tail == nil {
+		return zero, false
+	}
+	if l.size == 1 {
+		return l.PopFront()
+	}
+	prev := l.head
+	for prev.next != l.tail {
+		prev = prev.next
+	}
+	node := l.tail
+	l.tail = prev
+	l.tail.next = l.head
+	l.size--
+	value := node.value
+	node.value, node.next = zero, nil
+	return value, true
+}
+
+func (l *CircularSinglyList[T]) At(index int) (T, bool) {
+	var zero T
+	if index < 0 || index >= l.size {
+		return zero, false
+	}
+	node := l.head
+	for i := 0; i < index; i++ {
+		node = node.next
+	}
+	return node.value, true
+}
+
+func (l *CircularSinglyList[T]) RotateForward() bool {
+	if l.head == nil {
+		return false
+	}
+	l.head, l.tail = l.head.next, l.tail.next
+	return true
+}
+
+func (l *CircularSinglyList[T]) RotateBackward() bool {
+	if l.tail == nil {
+		return false
+	}
+	prev := l.head
+	for prev.next != l.tail {
+		prev = prev.next
+	}
+	l.tail, l.head = prev, l.tail
+	return true
+}
+
+func (l *CircularSinglyList[T]) Values() []T {
+	values := make([]T, 0, l.size)
+	if l.head == nil {
+		return values
+	}
+	for node, i := l.head, 0; i < l.size; node, i = node.next, i+1 {
+		values = append(values, node.value)
+	}
+	return values
+}
+
 func (l *CircularList[T]) Len() int { return l.size }
 func (l *CircularList[T]) Empty() bool { return l.size == 0 }
 

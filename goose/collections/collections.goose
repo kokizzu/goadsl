@@ -13,6 +13,8 @@ struct UnrolledList<T> { length: i64, blocks: UBlock<T>[>..] }
 struct ListNode<T> { value: T, prev: i64, next: i64 }
 struct LinkedList<T> { head: i64, tail: i64, length: i64, free_head: i64, nodes: ListNode<T>[>..] }
 struct CircularList<T> { head: i64, length: i64, free_head: i64, nodes: ListNode<T>[>..] }
+struct SinglyList<T> { head: i64, tail: i64, length: i64, free_head: i64, nodes: ListNode<T>[>..] }
+struct CircularSinglyList<T> { head: i64, tail: i64, length: i64, free_head: i64, nodes: ListNode<T>[>..] }
 
 fn deque_push_back<T>(deque: Deque<T>&, value: T) { deque.values.push(value); }
 fn deque_push_front<T>(deque: Deque<T>&, value: T) { deque.values.insert_at(0, value); }
@@ -300,6 +302,153 @@ fn circular_remove<T>(list: CircularList<T>&, index: i64) -> T {
     return value;
 }
 
+fn singly_alloc<T>(list: SinglyList<T>&, value: T, next: i64) -> i64 {
+    if list.free_head >= 0 {
+        let index = list.free_head;
+        list.free_head = list.nodes[index].next;
+        list.nodes[index] = ListNode<T> { value: value, prev: -1, next: next };
+        return index;
+    }
+    list.nodes.push(ListNode<T> { value: value, prev: -1, next: next });
+    return list.nodes.len - 1;
+}
+
+fn singly_free<T>(list: SinglyList<T>&, index: i64) {
+    list.nodes[index].next = list.free_head;
+    list.free_head = index;
+}
+
+fn singly_push_front<T>(list: SinglyList<T>&, value: T) {
+    let index = singly_alloc(list, value, list.head);
+    list.head = index;
+    if list.length == 0 { list.tail = index; }
+    list.length += 1;
+}
+
+fn singly_push_back<T>(list: SinglyList<T>&, value: T) {
+    let index = singly_alloc(list, value, -1);
+    if list.length == 0 { list.head = index; }
+    else { list.nodes[list.tail].next = index; }
+    list.tail = index;
+    list.length += 1;
+}
+
+fn singly_at<T>(list: SinglyList<T>&, index: i64) -> T {
+    assert(index >= 0 && index < list.length);
+    var node = list.head;
+    for _ in index { node = list.nodes[node].next; }
+    return list.nodes[node].value;
+}
+
+fn singly_insert<T>(list: SinglyList<T>&, index: i64, value: T) -> bool {
+    if index < 0 || index > list.length { return false; }
+    if index == 0 { singly_push_front(list, value); return true; }
+    if index == list.length { singly_push_back(list, value); return true; }
+    var prev = list.head;
+    for _ in 1..index { prev = list.nodes[prev].next; }
+    let added = singly_alloc(list, value, list.nodes[prev].next);
+    list.nodes[prev].next = added;
+    list.length += 1;
+    return true;
+}
+
+fn singly_remove<T>(list: SinglyList<T>&, index: i64) -> T {
+    assert(index >= 0 && index < list.length);
+    var node = list.head;
+    var prev = -1;
+    for _ in index { prev = node; node = list.nodes[node].next; }
+    let value = list.nodes[node].value;
+    let next = list.nodes[node].next;
+    if prev >= 0 { list.nodes[prev].next = next; } else { list.head = next; }
+    if node == list.tail { list.tail = prev; }
+    list.length -= 1;
+    singly_free(list, node);
+    return value;
+}
+
+fn circular_singly_alloc<T>(list: CircularSinglyList<T>&, value: T, next: i64) -> i64 {
+    if list.free_head >= 0 {
+        let index = list.free_head;
+        list.free_head = list.nodes[index].next;
+        list.nodes[index] = ListNode<T> { value: value, prev: -1, next: next };
+        return index;
+    }
+    list.nodes.push(ListNode<T> { value: value, prev: -1, next: next });
+    return list.nodes.len - 1;
+}
+
+fn circular_singly_free<T>(list: CircularSinglyList<T>&, index: i64) {
+    list.nodes[index].next = list.free_head;
+    list.free_head = index;
+}
+
+fn circular_singly_push_front<T>(list: CircularSinglyList<T>&, value: T) {
+    if list.length == 0 {
+        let index = circular_singly_alloc(list, value, 0);
+        list.nodes[index].next = index;
+        list.head = index;
+        list.tail = index;
+    } else {
+        let index = circular_singly_alloc(list, value, list.head);
+        list.nodes[list.tail].next = index;
+        list.head = index;
+    }
+    list.length += 1;
+}
+
+fn circular_singly_push_back<T>(list: CircularSinglyList<T>&, value: T) {
+    if list.length == 0 {
+        let index = circular_singly_alloc(list, value, 0);
+        list.nodes[index].next = index;
+        list.head = index;
+        list.tail = index;
+    } else {
+        let index = circular_singly_alloc(list, value, list.head);
+        list.nodes[list.tail].next = index;
+        list.tail = index;
+    }
+    list.length += 1;
+}
+
+fn circular_singly_at<T>(list: CircularSinglyList<T>&, index: i64) -> T {
+    assert(index >= 0 && index < list.length);
+    var node = list.head;
+    for _ in index { node = list.nodes[node].next; }
+    return list.nodes[node].value;
+}
+
+fn circular_singly_pop_front<T>(list: CircularSinglyList<T>&) -> T {
+    assert(list.length > 0);
+    let node = list.head;
+    let value = list.nodes[node].value;
+    if list.length == 1 { list.head = -1; list.tail = -1; }
+    else { list.head = list.nodes[node].next; list.nodes[list.tail].next = list.head; }
+    list.length -= 1;
+    circular_singly_free(list, node);
+    return value;
+}
+
+fn circular_singly_pop_back<T>(list: CircularSinglyList<T>&) -> T {
+    assert(list.length > 0);
+    if list.length == 1 { return circular_singly_pop_front(list); }
+    var prev = list.head;
+    while list.nodes[prev].next != list.tail { prev = list.nodes[prev].next; }
+    let node = list.tail;
+    let value = list.nodes[node].value;
+    list.tail = prev;
+    list.nodes[prev].next = list.head;
+    list.length -= 1;
+    circular_singly_free(list, node);
+    return value;
+}
+
+fn circular_singly_rotate_forward<T>(list: CircularSinglyList<T>&) -> bool {
+    if list.length == 0 { return false; }
+    list.head = list.nodes[list.head].next;
+    list.tail = list.nodes[list.tail].next;
+    return true;
+}
+
 fn less_i64(a: i64, b: i64) -> bool { a < b }
 
 fn main() {
@@ -358,5 +507,26 @@ fn main() {
     assert(circular_at(circular, 0) == 2 && circular_at(circular, 2) == 1);
     assert(circular_remove(circular, 1) == 3);
     assert(circular.length == 2 && circular_at(circular, 1) == 1);
+
+    var singly = SinglyList<i64> { head: -1, tail: -1, length: 0, free_head: -1, nodes: [] };
+    singly_push_back(singly, 2);
+    singly_push_front(singly, 1);
+    singly_push_back(singly, 4);
+    assert(singly_insert(singly, 2, 3));
+    assert(singly.length == 4 && singly_at(singly, 0) == 1 && singly_at(singly, 3) == 4);
+    assert(singly_remove(singly, 2) == 3);
+    singly_push_back(singly, 5);
+    assert(singly_at(singly, 3) == 5);
+
+    var circular_singly = CircularSinglyList<i64> { head: -1, tail: -1, length: 0, free_head: -1, nodes: [] };
+    circular_singly_push_back(circular_singly, 1);
+    circular_singly_push_back(circular_singly, 2);
+    circular_singly_push_front(circular_singly, 0);
+    assert(circular_singly_at(circular_singly, 0) == 0 && circular_singly_at(circular_singly, 2) == 2);
+    assert(circular_singly_rotate_forward(circular_singly));
+    assert(circular_singly_at(circular_singly, 0) == 1);
+    assert(circular_singly_pop_back(circular_singly) == 0);
+    assert(circular_singly_pop_front(circular_singly) == 1);
+    assert(circular_singly.length == 1 && circular_singly_at(circular_singly, 0) == 2);
     print("Goose generic collections: ok");
 }
