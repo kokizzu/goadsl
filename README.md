@@ -15,7 +15,7 @@ implementations.
 | Sorting | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort |
 | Searching | binary search, lower bound, jump search, signed 64-bit interpolation search | binary search, lower bound, jump search, signed 64-bit interpolation search |
 | Collections | ring-buffer deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists | deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists |
-| Ordered maps | generic unbalanced BST and self-adjusting splay tree | generic index-backed BST and self-adjusting splay tree |
+| Ordered maps | generic unbalanced BST, self-adjusting splay tree, and seeded skip list | generic index-backed BST, self-adjusting splay tree, and seeded skip list |
 | Graphs | heap-based Dijkstra with path reconstruction | heap-based Dijkstra over compressed sparse rows |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
