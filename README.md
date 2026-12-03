@@ -12,7 +12,7 @@ implementations.
 
 | Area | Go | Goose |
 |---|---|---|
-| Sorting | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort |
+| Sorting | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, pattern-defeating quicksort, stable merge sort, stable in-place merge sort | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, pattern-defeating quicksort, stable merge sort, stable in-place merge sort |
 | Searching | binary search, lower bound, jump search, signed 64-bit interpolation search | binary search, lower bound, jump search, signed 64-bit interpolation search |
 | Collections | ring-buffer deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists | deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists |
 | Ordered maps | generic unbalanced BST, self-adjusting splay tree, and seeded skip list | generic index-backed BST, self-adjusting splay tree, and seeded skip list |

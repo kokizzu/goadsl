@@ -17,6 +17,7 @@ func TestSortsAgainstStandardLibrary(t *testing.T) {
 		"shell":     ShellSort[int],
 		"heap":      HeapSort[int],
 		"quick":     QuickSort[int],
+		"pdq":       PDQSort[int],
 		"stable":    StableMergeSort[int],
 		"in-place":  InPlaceMergeSort[int],
 	}
@@ -37,6 +38,74 @@ func TestSortsAgainstStandardLibrary(t *testing.T) {
 			}
 		})
 		}
+}
+
+func TestPDQSortAdversarialShapes(t *testing.T) {
+	const size = 10000
+	shapes := []struct {
+		name string
+		fill func([]int)
+	}{
+		{"ascending", func(data []int) {
+			for i := range data {
+				data[i] = i
+			}
+		}},
+		{"descending", func(data []int) {
+			for i := range data {
+				data[i] = len(data) - i
+			}
+		}},
+		{"all equal", func(data []int) {
+			for i := range data {
+				data[i] = 7
+			}
+		}},
+		{"organ pipe", func(data []int) {
+			for i := range data {
+				if i <= len(data)/2 {
+					data[i] = i
+				} else {
+					data[i] = len(data) - i
+				}
+			}
+		}},
+		{"few values", func(data []int) {
+			for i := range data {
+				data[i] = (i*7919 + i/7) % 19
+			}
+		}},
+		{"sawtooth", func(data []int) {
+			for i := range data {
+				data[i] = i % 97
+			}
+		}},
+		{"sorted with sparse inversions", func(data []int) {
+			for i := range data {
+				data[i] = i
+			}
+			for i := 257; i+1 < len(data); i += 509 {
+				data[i], data[i+1] = data[i+1], data[i]
+			}
+		}},
+		{"deterministic permutation", func(data []int) {
+			for i := range data {
+				data[i] = (i * 7919) % len(data)
+			}
+		}},
+	}
+	for _, shape := range shapes {
+		t.Run(shape.name, func(t *testing.T) {
+			data := make([]int, size)
+			shape.fill(data)
+			want := slices.Clone(data)
+			sort.Ints(want)
+			PDQSort(data, intLess)
+			if !slices.Equal(data, want) {
+				t.Fatalf("result differs from standard sort for %s", shape.name)
+			}
+		})
+	}
 }
 
 func TestQuickSortAdversarialShapes(t *testing.T) {

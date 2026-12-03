@@ -155,6 +155,193 @@ fn quick_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
     quick_sort_range(data, 0, data.len, depth, F);
 }
 
+struct PDQIndexOrder { left: i64, right: i64, swaps: i64 }
+struct PDQChoice { pivot: i64, hint: i64 }
+struct PDQPartition { pivot: i64, already_partitioned: bool }
+
+fn pdq_order_index<T, F: fn(T, T) -> bool>(data: T[>..]&, left: i64, right: i64, swaps: i64) -> PDQIndexOrder {
+    if F(data[right], data[left]) {
+        return PDQIndexOrder{left: right, right: left, swaps: swaps + 1};
+    }
+    return PDQIndexOrder{left: left, right: right, swaps: swaps};
+}
+
+fn pdq_median_index<T, F: fn(T, T) -> bool>(data: T[>..]&, a: i64, b: i64, c: i64, swaps: i64) -> PDQChoice {
+    let ab = pdq_order_index(data, a, b, swaps, F);
+    let bc = pdq_order_index(data, ab.right, c, ab.swaps, F);
+    let middle = pdq_order_index(data, ab.left, bc.left, bc.swaps, F);
+    return PDQChoice{pivot: middle.right, hint: middle.swaps};
+}
+
+fn pdq_median_adjacent<T, F: fn(T, T) -> bool>(data: T[>..]&, at: i64, swaps: i64) -> PDQChoice {
+    return pdq_median_index(data, at - 1, at, at + 1, swaps, F);
+}
+
+fn choose_pdq_pivot<T, F: fn(T, T) -> bool>(data: T[>..]&, low: i64, high: i64) -> PDQChoice {
+    let length = high - low;
+    var i = low + length / 4;
+    var j = low + length / 2;
+    var k = low + length / 4 * 3;
+    var swaps = 0;
+    if length >= 8 {
+        if length >= 50 {
+            let mi = pdq_median_adjacent(data, i, swaps, F);
+            i = mi.pivot;
+            swaps = mi.hint;
+            let mj = pdq_median_adjacent(data, j, swaps, F);
+            j = mj.pivot;
+            swaps = mj.hint;
+            let mk = pdq_median_adjacent(data, k, swaps, F);
+            k = mk.pivot;
+            swaps = mk.hint;
+        }
+        let center = pdq_median_index(data, i, j, k, swaps, F);
+        j = center.pivot;
+        swaps = center.hint;
+    }
+    if swaps == 0 { return PDQChoice{pivot: j, hint: 1}; }
+    if swaps == 12 { return PDQChoice{pivot: j, hint: 2}; }
+    return PDQChoice{pivot: j, hint: 0};
+}
+
+fn break_pdq_patterns<T>(data: T[>..]&, low: i64, high: i64) {
+    let length = high - low;
+    if length < 8 { return; }
+    var state: u64 = length as! u64;
+    var at = low + length / 2 - 1;
+    while at <= low + length / 2 + 1 {
+        state = state ^ (state << 13);
+        state = state ^ (state >> 7);
+        state = state ^ (state << 17);
+        let other = low + (state % (length as! u64)) as! i64;
+        swap(data[at], data[other]);
+        at += 1;
+    }
+}
+
+fn partition_pdq<T, F: fn(T, T) -> bool>(data: T[>..]&, low: i64, high: i64, pivot: i64) -> PDQPartition {
+    swap(data[low], data[pivot]);
+    var i = low + 1;
+    var j = high - 1;
+    while i <= j && F(data[i], data[low]) { i += 1; }
+    while i <= j && !F(data[j], data[low]) { j -= 1; }
+    if i > j {
+        swap(data[j], data[low]);
+        return PDQPartition{pivot: j, already_partitioned: true};
+    }
+    swap(data[i], data[j]);
+    i += 1;
+    j -= 1;
+    loop {
+        while i <= j && F(data[i], data[low]) { i += 1; }
+        while i <= j && !F(data[j], data[low]) { j -= 1; }
+        if i > j { break; }
+        swap(data[i], data[j]);
+        i += 1;
+        j -= 1;
+    }
+    swap(data[j], data[low]);
+    return PDQPartition{pivot: j, already_partitioned: false};
+}
+
+fn partition_pdq_equal<T, F: fn(T, T) -> bool>(data: T[>..]&, low: i64, high: i64, pivot: i64) -> i64 {
+    swap(data[low], data[pivot]);
+    var i = low + 1;
+    var j = high - 1;
+    loop {
+        while i <= j && !F(data[low], data[i]) { i += 1; }
+        while i <= j && F(data[low], data[j]) { j -= 1; }
+        if i > j { break; }
+        swap(data[i], data[j]);
+        i += 1;
+        j -= 1;
+    }
+    return i;
+}
+
+fn partial_pdq_insertion<T, F: fn(T, T) -> bool>(data: T[>..]&, low: i64, high: i64) -> bool {
+    var i = low + 1;
+    for _ in 5 {
+        while i < high && !F(data[i], data[i - 1]) { i += 1; }
+        if i == high { return true; }
+        if high - low < 50 { return false; }
+        swap(data[i], data[i - 1]);
+        var left = i - 1;
+        while left > low && F(data[left], data[left - 1]) {
+            swap(data[left], data[left - 1]);
+            left -= 1;
+        }
+        var right = i + 1;
+        while right < high && F(data[right], data[right - 1]) {
+            swap(data[right], data[right - 1]);
+            right += 1;
+        }
+    }
+    return false;
+}
+
+recursive fn pdq_sort_range<T, F: fn(T, T) -> bool>(data: T[>..]&, start: i64, end: i64, bad_allowed: i64) {
+    var low = start;
+    var high = end;
+    var limit = bad_allowed;
+    var was_balanced = true;
+    var was_partitioned = true;
+    loop {
+        let length = high - low;
+        if length <= 12 {
+            insertion_sort_range(data, low, high, F);
+            return;
+        }
+        if limit == 0 {
+            heap_sort_range(data, low, high - low, F);
+            return;
+        }
+        if !was_balanced {
+            break_pdq_patterns(data, low, high);
+            limit -= 1;
+        }
+        let choice = choose_pdq_pivot(data, low, high, F);
+        var pivot = choice.pivot;
+        var hint = choice.hint;
+        if hint == 2 {
+            reverse_range(data, low, high);
+            pivot = high - 1 - (pivot - low);
+            hint = 1;
+        }
+        if was_balanced && was_partitioned && hint == 1 && partial_pdq_insertion(data, low, high, F) {
+            return;
+        }
+        if low > 0 && !F(data[low - 1], data[pivot]) {
+            low = partition_pdq_equal(data, low, high, pivot, F);
+            continue;
+        }
+        let part = partition_pdq(data, low, high, pivot, F);
+        was_partitioned = part.already_partitioned;
+        let left_len = part.pivot - low;
+        let right_len = high - part.pivot - 1;
+        let balance_threshold = length / 8;
+        if left_len < right_len {
+            was_balanced = left_len >= balance_threshold;
+            pdq_sort_range(data, low, part.pivot, limit, F);
+            low = part.pivot + 1;
+        } else {
+            was_balanced = right_len >= balance_threshold;
+            pdq_sort_range(data, part.pivot + 1, high, limit, F);
+            high = part.pivot;
+        }
+    }
+}
+
+fn pdq_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
+    var depth = 0;
+    var remaining = data.len;
+    while remaining > 1 {
+        remaining /= 2;
+        depth += 1;
+    }
+    pdq_sort_range(data, 0, data.len, depth, F);
+}
+
 fn shell_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
     var gaps: i64[>..] = [1, 4, 10, 23, 57, 132, 301, 701];
     var next = gaps[gaps.len - 1] * 9 / 4;
@@ -349,7 +536,7 @@ fn less_u8(a: u8, b: u8) -> bool { a < b }
 
 fn main() {
     var source: i64[>..] = [9, 3, 3, -4, 0, 20, 3, -10];
-    let cases = ["insertion", "cocktail", "comb", "shell", "heap", "quick", "stable", "in-place"];
+    let cases = ["insertion", "cocktail", "comb", "shell", "heap", "quick", "pdq", "stable", "in-place"];
     for case in cases {
         var data = copy(source);
         if case == "insertion" { insertion_sort(data, less_i64); }
@@ -358,10 +545,52 @@ fn main() {
         else if case == "shell" { shell_sort(data, less_i64); }
         else if case == "heap" { heap_sort(data, less_i64); }
         else if case == "quick" { quick_sort(data, less_i64); }
+        else if case == "pdq" { pdq_sort(data, less_i64); }
         else if case == "stable" { stable_merge_sort(data, less_i64); }
         else { in_place_merge_sort(data, less_i64); }
         assert(data == [-10, -4, 0, 3, 3, 3, 9, 20]);
     }
+    var pdq_ascending: i64[>..] = [];
+    var pdq_descending: i64[>..] = [];
+    var pdq_equal: i64[>..] = [];
+    var pdq_duplicates: i64[>..] = [];
+    var pdq_organ_pipe: i64[>..] = [];
+    var pdq_permutation: i64[>..] = [];
+    var pdq_sparse: i64[>..] = [];
+    for i in 2048 {
+        pdq_ascending.push(i);
+        pdq_descending.push(2048 - i);
+        pdq_equal.push(7);
+        pdq_duplicates.push((i * 7919 + i / 7) % 19);
+        pdq_organ_pipe.push(if i <= 1024 { i } else { 2048 - i });
+        pdq_permutation.push((i * 7919) % 2048);
+        pdq_sparse.push(i);
+    }
+    var sparse_at = 257;
+    while sparse_at + 1 < 2048 {
+        swap(pdq_sparse[sparse_at], pdq_sparse[sparse_at + 1]);
+        sparse_at += 509;
+    }
+    pdq_sort(pdq_ascending, less_i64);
+    pdq_sort(pdq_descending, less_i64);
+    pdq_sort(pdq_equal, less_i64);
+    pdq_sort(pdq_duplicates, less_i64);
+    pdq_sort(pdq_organ_pipe, less_i64);
+    pdq_sort(pdq_permutation, less_i64);
+    pdq_sort(pdq_sparse, less_i64);
+    for i in 1..2048 {
+        assert(pdq_ascending[i - 1] <= pdq_ascending[i]);
+        assert(pdq_descending[i - 1] <= pdq_descending[i]);
+        assert(pdq_equal[i - 1] <= pdq_equal[i]);
+        assert(pdq_duplicates[i - 1] <= pdq_duplicates[i]);
+        assert(pdq_organ_pipe[i - 1] <= pdq_organ_pipe[i]);
+        assert(pdq_permutation[i - 1] <= pdq_permutation[i]);
+        assert(pdq_sparse[i - 1] <= pdq_sparse[i]);
+    }
+    var pdq_bytes: u8[>..] = [3, 1, 2, 1, 0, 255, 2, 3, 0];
+    pdq_sort(pdq_bytes, less_u8);
+    let expected_pdq_bytes: u8[>..] = [0, 0, 1, 1, 2, 2, 3, 3, 255];
+    assert(pdq_bytes == expected_pdq_bytes);
     var sorted: i64[>..] = [-10, -4, 0, 3, 3, 3, 9, 20];
     assert(binary_search(sorted, 3, less_i64) == 3);
     assert(jump_search(sorted, 9, less_i64) == 6);

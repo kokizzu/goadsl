@@ -105,6 +105,17 @@ func QuickSort[T any](data []T, less Less[T]) {
 	introSort(data, 0, len(data), 2*bits.Len(uint(len(data))), less)
 }
 
+// PDQSort sorts data in place using pattern-defeating quicksort. It uses
+// median sampling, recognizes monotone and nearly sorted input, breaks patterns
+// after unbalanced partitions, and falls back to heapsort for O(n log n)
+// worst-case time. It is not stable and uses O(log n) stack space.
+func PDQSort[T any](data []T, less Less[T]) {
+	if len(data) < 2 {
+		return
+	}
+	pdqSortRange(data, 0, len(data), bits.Len(uint(len(data))), less)
+}
+
 // StableMergeSort is a bottom-up stable merge sort using O(n) temporary space.
 func StableMergeSort[T any](data []T, less Less[T]) {
 	n := len(data)
@@ -183,6 +194,193 @@ func introSort[T any](data []T, lo, hi, depth int, less Less[T]) {
 		}
 	}
 	insertionRange(data, lo, hi, less)
+}
+
+type pdqSortHint uint8
+
+const (
+	pdqUnknown pdqSortHint = iota
+	pdqIncreasing
+	pdqDecreasing
+)
+
+func pdqSortRange[T any](data []T, lo, hi, badAllowed int, less Less[T]) {
+	const maxInsertion = 12
+	wasBalanced, wasPartitioned := true, true
+	for {
+		length := hi - lo
+		if length <= maxInsertion {
+			insertionRange(data, lo, hi, less)
+			return
+		}
+		if badAllowed == 0 {
+			heapSortRange(data, lo, hi, less)
+			return
+		}
+		if !wasBalanced {
+			breakPDQPatterns(data, lo, hi)
+			badAllowed--
+		}
+
+		pivot, hint := choosePDQPivot(data, lo, hi, less)
+		if hint == pdqDecreasing {
+			reverse(data, lo, hi)
+			pivot = hi - 1 - (pivot - lo)
+			hint = pdqIncreasing
+		}
+		if wasBalanced && wasPartitioned && hint == pdqIncreasing && partialPDQInsertion(data, lo, hi, less) {
+			return
+		}
+
+		if lo > 0 && !less(data[lo-1], data[pivot]) {
+			lo = partitionPDQEqual(data, lo, hi, pivot, less)
+			continue
+		}
+		mid, partitioned := partitionPDQ(data, lo, hi, pivot, less)
+		wasPartitioned = partitioned
+		leftLen, rightLen := mid-lo, hi-mid-1
+		balanceThreshold := length / 8
+		if leftLen < rightLen {
+			wasBalanced = leftLen >= balanceThreshold
+			pdqSortRange(data, lo, mid, badAllowed, less)
+			lo = mid + 1
+		} else {
+			wasBalanced = rightLen >= balanceThreshold
+			pdqSortRange(data, mid+1, hi, badAllowed, less)
+			hi = mid
+		}
+	}
+}
+
+func partitionPDQ[T any](data []T, lo, hi, pivot int, less Less[T]) (int, bool) {
+	data[lo], data[pivot] = data[pivot], data[lo]
+	i, j := lo+1, hi-1
+	for i <= j && less(data[i], data[lo]) {
+		i++
+	}
+	for i <= j && !less(data[j], data[lo]) {
+		j--
+	}
+	if i > j {
+		data[j], data[lo] = data[lo], data[j]
+		return j, true
+	}
+	data[i], data[j] = data[j], data[i]
+	i++
+	j--
+	for {
+		for i <= j && less(data[i], data[lo]) {
+			i++
+		}
+		for i <= j && !less(data[j], data[lo]) {
+			j--
+		}
+		if i > j {
+			break
+		}
+		data[i], data[j] = data[j], data[i]
+		i++
+		j--
+	}
+	data[j], data[lo] = data[lo], data[j]
+	return j, false
+}
+
+func partitionPDQEqual[T any](data []T, lo, hi, pivot int, less Less[T]) int {
+	data[lo], data[pivot] = data[pivot], data[lo]
+	i, j := lo+1, hi-1
+	for {
+		for i <= j && !less(data[lo], data[i]) {
+			i++
+		}
+		for i <= j && less(data[lo], data[j]) {
+			j--
+		}
+		if i > j {
+			return i
+		}
+		data[i], data[j] = data[j], data[i]
+		i++
+		j--
+	}
+}
+
+func partialPDQInsertion[T any](data []T, lo, hi int, less Less[T]) bool {
+	const maxSteps, shortestShift = 5, 50
+	i := lo + 1
+	for step := 0; step < maxSteps; step++ {
+		for i < hi && !less(data[i], data[i-1]) {
+			i++
+		}
+		if i == hi {
+			return true
+		}
+		if hi-lo < shortestShift {
+			return false
+		}
+		data[i], data[i-1] = data[i-1], data[i]
+		for j := i - 1; j > lo && less(data[j], data[j-1]); j-- {
+			data[j], data[j-1] = data[j-1], data[j]
+		}
+		for j := i + 1; j < hi && less(data[j], data[j-1]); j++ {
+			data[j], data[j-1] = data[j-1], data[j]
+		}
+	}
+	return false
+}
+
+func breakPDQPatterns[T any](data []T, lo, hi int) {
+	length := hi - lo
+	if length < 8 {
+		return
+	}
+	state := uint64(length)
+	for at := lo + length/2 - 1; at <= lo+length/2+1; at++ {
+		state ^= state << 13
+		state ^= state >> 7
+		state ^= state << 17
+		other := lo + int(state%uint64(length))
+		data[at], data[other] = data[other], data[at]
+	}
+}
+
+func choosePDQPivot[T any](data []T, lo, hi int, less Less[T]) (int, pdqSortHint) {
+	length := hi - lo
+	i, j, k := lo+length/4, lo+length/2, lo+length/4*3
+	swaps := 0
+	if length >= 8 {
+		if length >= 50 {
+			i, swaps = medianPDQAdjacent(data, i, swaps, less)
+			j, swaps = medianPDQAdjacent(data, j, swaps, less)
+			k, swaps = medianPDQAdjacent(data, k, swaps, less)
+		}
+		j, swaps = medianPDQIndex(data, i, j, k, swaps, less)
+	}
+	if swaps == 0 {
+		return j, pdqIncreasing
+	}
+	if swaps == 12 {
+		return j, pdqDecreasing
+	}
+	return j, pdqUnknown
+}
+
+func orderPDQIndex[T any](data []T, a, b, swaps int, less Less[T]) (int, int, int) {
+	if less(data[b], data[a]) {
+		return b, a, swaps + 1
+	}
+	return a, b, swaps
+}
+
+func medianPDQIndex[T any](data []T, a, b, c, swaps int, less Less[T]) (int, int) {
+	a, b, swaps = orderPDQIndex(data, a, b, swaps, less)
+	b, c, swaps = orderPDQIndex(data, b, c, swaps, less)
+	_, b, swaps = orderPDQIndex(data, a, b, swaps, less)
+	return b, swaps
+}
+
+func medianPDQAdjacent[T any](data []T, at, swaps int, less Less[T]) (int, int) {
+	return medianPDQIndex(data, at-1, at, at+1, swaps, less)
 }
 
 func median[T any](a, b, c T, less Less[T]) T {
