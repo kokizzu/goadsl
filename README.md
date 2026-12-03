@@ -20,7 +20,7 @@ implementations.
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets, byte trie, compressed radix tree with prefix enumeration, Aho–Corasick multi-pattern byte matching, byte suffix array with adjacent LCP values and substring search, and byte suffix automaton for substring membership and longest common substrings | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets and prefix counts, byte trie, compressed radix tree with prefix counts and ordered range scans, generic Aho–Corasick matching, byte suffix array with adjacent LCP values and substring search, and byte suffix automaton for substring membership and longest common substrings |
 | Integer sets | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations |
 | Spatial indexes | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; R-tree uses fixed node arrays and supports up to eight dimensions |
-| Graphs | heap-based Dijkstra with path reconstruction; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths with negative-edge support; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
+| Graphs | heap-based Dijkstra with path reconstruction; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths with negative-edge support; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
 | Tree queries | rooted-tree binary-lifting index for lowest common ancestor, kth ancestor, and distance queries; heavy-light decomposition with point updates, ordered path folds, subtree folds, LCA, and kth-ancestor queries; centroid decomposition for dynamic nearest-active-vertex distances | rooted-tree binary-lifting index for lowest common ancestor, kth ancestor, and distance queries; heavy-light decomposition with point updates, ordered path folds, subtree folds, LCA, and kth-ancestor queries; centroid decomposition for dynamic nearest-active-vertex distances |
 | Optimization | minimum Li Chao tree for arbitrary-order line insertion and discrete point queries; 0/1 and unbounded knapsack with item reconstruction | minimum Li Chao tree for arbitrary-order line insertion and discrete point queries; 0/1 and unbounded knapsack with item reconstruction |
 
@@ -30,8 +30,9 @@ Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
 non-empty or in-range preconditions; insertion and update operations return a
 boolean when their index can be rejected without mutating the collection.
-Go Dijkstra, Bellman–Ford, Floyd–Warshall, Johnson, Dinic, push-relabel, min-cost max-flow,
-Hopcroft–Karp, and topological sort return errors for invalid input; topological
+Go Dijkstra, Bellman–Ford, Floyd–Warshall, Johnson, Hungarian assignment,
+Dinic, push-relabel, min-cost max-flow, Hopcroft–Karp, and topological sort
+return errors for invalid input; topological
 sort also reports directed cycles. Min-cost max-flow rejects initial negative-cost
 cycles and reports arithmetic overflow. `Solve2SAT` returns errors for invalid
 variable counts and literals; valid unsatisfiable formulas return no assignment
@@ -67,6 +68,9 @@ adversarial. Goose uses the same indexed sequence and ordered-fold semantics.
 `AVLTree.Rank` counts keys strictly below a key (including the insertion rank for
 missing keys), and `Select` returns the zero-based entry in sorted order. Both
 operations take O(log n) worst-case time; Goose provides the same operations.
+`HungarianMinCost` returns one assigned column per row when rows do not exceed
+columns; if there are more rows, unmatched rows contain `-1`. It supports
+negative costs and reports checked arithmetic overflow.
 Bellman–Ford reports reachable negative cycles; Floyd–Warshall and Johnson
 report any negative cycle. All three shortest-path APIs report distances
 outside the supported `int64` range. Dinic and
@@ -79,16 +83,18 @@ Goose Stoer–Wagner returns `false` for invalid input or an unrepresentable cut
 `EdmondsMaximumMatching` returns a symmetric partner array with `-1` for
 unmatched vertices; it ignores self-loops, accepts parallel edges, and rejects
 invalid endpoints. Goose Edmonds matching returns `false` for invalid input.
-Goose Dijkstra,
-Bellman–Ford, Johnson, Dinic, push-relabel, min-cost max-flow, Hopcroft–Karp,
-topological sort, undirected low-link, 2-SAT, and Kruskal return `false` for invalid input; Goose
+Goose Dijkstra, Bellman–Ford, Floyd–Warshall, Johnson, Hungarian assignment,
+Dinic, push-relabel, min-cost max-flow, Hopcroft–Karp, topological sort,
+undirected low-link, 2-SAT, and Kruskal return `false` for invalid input; Goose
 topological sort also returns `false` for cycles. Goose min-cost max-flow
 returns `false` for negative-cost cycles or arithmetic overflow. Goose Eulerian
 trail functions return `false`
 when no full trail exists; Goose LCA construction returns `false` for invalid
 roots or non-trees.
+
 Goose Bellman–Ford returns `false` for reachable negative cycles; Floyd–Warshall
 and Johnson do so for any negative cycle. All three return `false` for distance
+overflow. Goose Hungarian assignment also returns `false` for arithmetic
 overflow. Goose Dinic and Kruskal return `false` if the result exceeds
 `int64`. Goose push-relabel also returns `false` if the maximum flow or
 temporary excess exceeds its supported range. Go knapsack returns errors for
