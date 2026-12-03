@@ -1,4 +1,4 @@
-.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-gomory-hu go-format-segment-tree-beats go-format-order-statistics go-format-dominator-tree go-format-floyd-warshall go-format-hungarian go-test go-vet goose-test
+.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-gomory-hu go-format-segment-tree-beats go-format-order-statistics go-format-dominator-tree go-format-floyd-warshall go-format-hungarian go-format-astar go-test go-vet goose-test
 
 legacy-plan:
 	node scripts/archive-legacy.mjs plan
@@ -41,6 +41,9 @@ go-format-floyd-warshall:
 
 go-format-hungarian:
 	node scripts/format-go.mjs graph/hungarian.go graph/hungarian_test.go
+
+go-format-astar:
+	node scripts/format-go.mjs graph/astar.go graph/astar_test.go
 
 go-test:
 	node scripts/project.mjs go-test
