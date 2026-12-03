@@ -37,6 +37,7 @@ and fit with the original repository.
 | Hopcroft–Karp maximum bipartite matching | Finds a maximum-cardinality matching by batching vertex-disjoint shortest augmenting paths in O(E√V) time; the API keeps left and right vertex sets explicit. | Implemented in Go and Goose | [Hopcroft and Karp, An n^(5/2) Algorithm for Maximum Matchings in Bipartite Graphs (1973)](https://doi.org/10.1137/0202019) |
 | Kahn topological sort | Orders a directed acyclic graph in O(V+E) time with a queue of zero-indegree vertices; reports cycles instead of returning a partial order. | Implemented in Go and Goose | [Kahn, Topological Sorting of Large Networks (1962)](https://doi.org/10.1145/368996.369025) |
 | Undirected bridges and articulation points | Iterative DFS low-link values find cut edges and cut vertices in O(V+E) time; skipping the parent edge by ID preserves correctness for parallel edges. | Implemented in Go and Goose | [Tarjan, Depth-First Search and Linear Graph Algorithms (1972)](https://doi.org/10.1137/0201010) |
+| Eulerian trails and circuits | Hierholzer's edge-stack traversal constructs directed or undirected trails in O(V+E) time; edge IDs preserve parallel edges and self-loops. | Implemented in Go and Goose | [Hierholzer, Ueber die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren (1873)](https://doi.org/10.1007/BF01442866) |
 
 ## Original feature inventory
 
