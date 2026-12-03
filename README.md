@@ -16,7 +16,7 @@ implementations.
 | Searching | binary search, lower bound, jump search, signed 64-bit interpolation search | binary search, lower bound, jump search, signed 64-bit interpolation search |
 | Collections | ring-buffer deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists | deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists |
 | Ordered maps | generic unbalanced BST, self-adjusting splay tree, and seeded skip list | generic index-backed BST, self-adjusting splay tree, and seeded skip list |
-| String indexes | byte trie with prefix enumeration | generic byte trie with prefix counts |
+| String indexes | byte trie and compressed radix tree with prefix enumeration | generic byte trie and compressed radix tree with prefix counts |
 | Graphs | heap-based Dijkstra with path reconstruction | heap-based Dijkstra over compressed sparse rows |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
