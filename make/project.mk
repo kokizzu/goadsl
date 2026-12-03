@@ -1,0 +1,16 @@
+.PHONY: legacy-plan legacy-apply go-test go-vet goose-test
+
+legacy-plan:
+	node scripts/archive-legacy.mjs plan
+
+legacy-apply:
+	node scripts/archive-legacy.mjs apply
+
+go-test:
+	node scripts/project.mjs go-test
+
+go-vet:
+	node scripts/project.mjs go-vet
+
+goose-test:
+	node scripts/project.mjs goose-test
