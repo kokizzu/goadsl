@@ -24,16 +24,9 @@ func NewSegmentTree[T any](values []T, zero T, combine func(T, T) T) (*SegmentTr
 	if combine == nil {
 		return nil, ErrSegmentTreeOperation
 	}
-	maxInt := int(^uint(0) >> 1)
-	size := 1
-	for size < len(values) {
-		if size > maxInt/2 {
-			return nil, ErrSegmentTreeLength
-		}
-		size *= 2
-	}
-	if size > maxInt/2 {
-		return nil, ErrSegmentTreeLength
+	size, err := segmentTreeCapacity(len(values))
+	if err != nil {
+		return nil, err
 	}
 
 	data := make([]T, size*2)
@@ -45,6 +38,21 @@ func NewSegmentTree[T any](values []T, zero T, combine func(T, T) T) (*SegmentTr
 		data[i] = combine(data[i*2], data[i*2+1])
 	}
 	return &SegmentTree[T]{length: len(values), size: size, zero: zero, combine: combine, values: data}, nil
+}
+
+func segmentTreeCapacity(length int) (int, error) {
+	maxInt := int(^uint(0) >> 1)
+	size := 1
+	for size < length {
+		if size > maxInt/2 {
+			return 0, ErrSegmentTreeLength
+		}
+		size *= 2
+	}
+	if size > maxInt/2 {
+		return 0, ErrSegmentTreeLength
+	}
+	return size, nil
 }
 
 // Len returns the number of stored values.
