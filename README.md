@@ -17,7 +17,7 @@ implementations.
 | Collections | ring-buffer deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists | deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists |
 | Ordered maps | generic unbalanced BST, self-adjusting splay tree, and seeded skip list | generic index-backed BST, self-adjusting splay tree, and seeded skip list |
 | String indexes | byte trie and compressed radix tree with prefix enumeration | generic byte trie and compressed radix tree with prefix counts |
-| Graphs | heap-based Dijkstra with path reconstruction | heap-based Dijkstra over compressed sparse rows |
+| Graphs | heap-based Dijkstra with path reconstruction; disjoint-set union (union-find) | heap-based Dijkstra over compressed sparse rows; disjoint-set union (union-find) |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
 This table is updated as implementations and matching tests are completed.

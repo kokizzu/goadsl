@@ -10,6 +10,7 @@ and fit with the original repository.
 | Candidate | Why it belongs | Status | Source |
 |---|---|---|---|
 | Pattern-defeating quicksort (PDQsort) | Strong general-purpose comparison sort with pattern breaking, nearly-sorted detection, duplicate-aware partitioning, and a heapsort fallback. | Implemented in Go and Goose | [Go slices sort source](https://go.dev/src/slices/zsortordered.go) |
+| Disjoint-set union (union-find) | Maintains incremental connected components with path compression and size-based linking; useful for Kruskal and connectivity workloads. | Implemented in Go and Goose | [Boost disjoint sets](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/utility/disjoint_sets.html) |
 | TimSort | Stable, adaptive sort that exploits existing runs; a useful complement to in-place and general-purpose sorts. | Queued | [CPython's implementation notes](https://github.com/python/cpython/blob/main/Objects/listsort.txt) |
 | Swiss-style open-addressed hash map | Control-byte fingerprints and group scans reduce full-key comparisons; the API needs an explicit hash function for generic keys. | Queued | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables) |
 | B-tree / B+ tree | Ordered map and set with shallow height and cache-friendly nodes; useful for in-memory indexes and range scans. | Queued | [Google's generic Go B-tree](https://github.com/google/btree) |
@@ -35,7 +36,6 @@ in both languages when the design fits the existing packages:
   explicit generic hash function.
 - String indexes: adaptive radix tree and burst/HAT-trie variants.
 - Integer sets: Bloom filters and Roaring bitmaps.
-- Graphs: disjoint-set union (union-find).
 - Spatial indexes: k-d tree and R-tree.
 
 Each addition should define its key/value semantics, duplicate behavior,
