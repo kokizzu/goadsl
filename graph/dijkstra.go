@@ -1,4 +1,4 @@
-// Package graph provides shortest-path routines for indexed weighted graphs.
+// Package graph provides algorithms for indexed directed and weighted graphs.
 package graph
 
 import (
