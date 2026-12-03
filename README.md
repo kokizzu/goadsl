@@ -20,7 +20,7 @@ implementations.
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets, byte trie, compressed radix tree with prefix enumeration, and Aho–Corasick multi-pattern byte matching | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets and prefix counts, byte trie, compressed radix tree with prefix counts and ordered range scans, and generic Aho–Corasick matching |
 | Integer sets | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations |
 | Spatial indexes | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; R-tree uses fixed node arrays and supports up to eight dimensions |
-| Graphs | heap-based Dijkstra with path reconstruction; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Kruskal minimum spanning forest; Dinic maximum flow; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; disjoint-set union (union-find); iterative Tarjan strongly connected components | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; Johnson all-pairs shortest paths with negative-edge support; Kruskal minimum spanning forest; Dinic maximum flow; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; disjoint-set union (union-find); iterative Tarjan strongly connected components |
+| Graphs | heap-based Dijkstra with path reconstruction; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Kruskal minimum spanning forest; Dinic maximum flow; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; iterative undirected bridges and articulation points; disjoint-set union (union-find); iterative Tarjan strongly connected components | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; Johnson all-pairs shortest paths with negative-edge support; Kruskal minimum spanning forest; Dinic maximum flow; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; iterative undirected bridges and articulation points; disjoint-set union (union-find); iterative Tarjan strongly connected components |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
 This table is updated as implementations and matching tests are completed.
@@ -35,8 +35,9 @@ Bellman–Ford and Johnson also report negative cycles, and both shortest-path
 APIs report distances outside the supported `int64` range. Dinic reports when
 maximum flow exceeds `int64`. Kruskal returns the minimum forest for disconnected
 graphs and errors if its total weight exceeds `int64`. Goose Dijkstra,
-Bellman–Ford, Johnson, Dinic, Hopcroft–Karp, topological sort, and Kruskal
-return `false` for invalid input; Goose topological sort also returns `false` for cycles.
+Bellman–Ford, Johnson, Dinic, Hopcroft–Karp, topological sort, undirected
+low-link, and Kruskal return `false` for invalid input; Goose topological sort
+also returns `false` for cycles.
 Goose Bellman–Ford and Johnson also return `false` for negative cycles or
 distance overflow; Goose Dinic and Kruskal return `false` if the result exceeds
 `int64`. Go knapsack returns errors for invalid input; Goose knapsack returns

@@ -36,6 +36,7 @@ and fit with the original repository.
 | Kruskal minimum spanning forest | Sorts weighted undirected edges and uses disjoint-set union to accept only cycle-free edges; returns one minimum tree per connected component in O(E log E) time. | Implemented in Go and Goose | [Kruskal, On the Shortest Spanning Subtree of a Graph and the Traveling Salesman Problem (1956)](https://doi.org/10.1090/S0002-9939-1956-0078686-7) |
 | Hopcroft–Karp maximum bipartite matching | Finds a maximum-cardinality matching by batching vertex-disjoint shortest augmenting paths in O(E√V) time; the API keeps left and right vertex sets explicit. | Implemented in Go and Goose | [Hopcroft and Karp, An n^(5/2) Algorithm for Maximum Matchings in Bipartite Graphs (1973)](https://doi.org/10.1137/0202019) |
 | Kahn topological sort | Orders a directed acyclic graph in O(V+E) time with a queue of zero-indegree vertices; reports cycles instead of returning a partial order. | Implemented in Go and Goose | [Kahn, Topological Sorting of Large Networks (1962)](https://doi.org/10.1145/368996.369025) |
+| Undirected bridges and articulation points | Iterative DFS low-link values find cut edges and cut vertices in O(V+E) time; skipping the parent edge by ID preserves correctness for parallel edges. | Implemented in Go and Goose | [Tarjan, Depth-First Search and Linear Graph Algorithms (1972)](https://doi.org/10.1137/0201010) |
 
 ## Original feature inventory
 
