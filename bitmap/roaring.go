@@ -14,15 +14,15 @@ const roaringWordsPerContainer = 1 << 10
 // switch to a 1024-word bitmap. The implementation follows the original
 // array/bitmap Roaring design and does not include run containers.
 type RoaringBitmap struct {
-	containers []roaringContainer
+	containers  []roaringContainer
 	cardinality uint64
 }
 
 type roaringContainer struct {
-	key          uint16
-	cardinality  int
-	array        []uint16
-	bitmap       []uint64
+	key         uint16
+	cardinality int
+	array       []uint16
+	bitmap      []uint64
 }
 
 func (container *roaringContainer) contains(value uint16) bool {

@@ -1,10 +1,13 @@
-.PHONY: legacy-plan legacy-apply go-test go-vet goose-test
+.PHONY: legacy-plan legacy-apply go-format go-test go-vet goose-test
 
 legacy-plan:
 	node scripts/archive-legacy.mjs plan
 
 legacy-apply:
 	node scripts/archive-legacy.mjs apply
+
+go-format:
+	node scripts/format-go.mjs bitmap
 
 go-test:
 	node scripts/project.mjs go-test
