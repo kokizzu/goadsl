@@ -18,6 +18,7 @@ implementations.
 | Ordered maps | generic B-tree and B+ tree, AVL tree, red-black tree, unbalanced BST, self-adjusting splay tree, and seeded skip list | generic B-tree and B+ tree, AVL tree, red-black tree, index-backed BST, self-adjusting splay tree, and seeded skip list |
 | Hash maps | Robin Hood probing and Swiss-inspired scalar 16-slot control groups; supplied hash/equality functions | generic Robin Hood probing and Swiss-inspired scalar 16-slot control groups; supplied hash/equality functions |
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), byte trie, and compressed radix tree with prefix enumeration | generic Adaptive Radix Tree (Node4/16/48/256), byte trie, and compressed radix tree with prefix counts and ordered range scans |
+| Integer sets | 32-bit Roaring bitmap with sorted 16-bit array containers, dense bitmap containers, and union/intersection/difference | 32-bit Roaring bitmap with sorted 16-bit array containers, dense bitmap containers, and union/intersection/difference |
 | Graphs | heap-based Dijkstra with path reconstruction; disjoint-set union (union-find) | heap-based Dijkstra over compressed sparse rows; disjoint-set union (union-find) |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 

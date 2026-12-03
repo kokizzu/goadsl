@@ -19,7 +19,7 @@ and fit with the original repository.
 | B-tree | Multiway ordered map with bounded node occupancy, shallow height, and split/borrow/merge updates. | Implemented in Go and Goose | [Google's generic Go B-tree](https://github.com/google/btree) |
 | B+ tree | Balanced ordered map with values in linked leaves, separator-only internal nodes, range scans, and split/borrow/merge updates. | Implemented in Go and Goose | [Jannink, B+ tree deletion](https://cs.stanford.edu/people/chrismre/cs346/jannink.pdf) |
 | Adaptive radix tree (ART) | Path-compressed keys and adaptive Node4/16/48/256 layouts support byte-ordered traversal, prefix queries, and range scans. | Implemented in Go and Goose | [Leis, Kemper, and Neumann, ART](https://db.in.tum.de/~leis/papers/ART.pdf) |
-| Roaring bitmap | Hybrid array/bitmap/run containers make integer-set operations useful across sparse and dense regions. | Queued | [Roaring bitmap paper](https://arxiv.org/abs/1402.6407) |
+| Roaring bitmap | Two-level 32-bit integer sets use sorted 16-bit arrays through cardinality 4096 and dense bitmap containers above it, with union, intersection, and difference. This implementation follows the original array/bitmap design and omits run containers. | Implemented in Go and Goose | [Chambi, Lemire, Kaser, and Godin, Better bitmap performance with Roaring bitmaps](https://arxiv.org/abs/1402.6407) |
 | R-tree | Dynamic multidimensional index for non-point objects such as rectangles and geographic bounds. | Queued | [Guttman, R-trees (SIGMOD 1984)](https://doi.org/10.1145/602259.602266) |
 
 ## Original feature inventory
@@ -36,7 +36,7 @@ in both languages when the design fits the existing packages:
 
 - Hash maps: SIMD-accelerated Swiss-style control-byte scans.
 - String indexes: burst/HAT-trie variants.
-- Integer sets: Bloom filters and Roaring bitmaps.
+- Integer sets: Bloom filters.
 - Spatial indexes: k-d tree and R-tree.
 
 Each addition should define its key/value semantics, duplicate behavior,
