@@ -33,6 +33,7 @@ and fit with the original repository.
 | Bellman–Ford shortest paths | Single-source shortest paths support negative edge weights and detect negative cycles reachable from the selected source; runs in O(VE) time. | Implemented in Go and Goose | [Bellman, On a Routing Problem (1958)](https://doi.org/10.1090/S0033-569X-1958-0102435-2), [Ford, Network Flow Theory (RAND P-923, 1956)](https://www.rand.org/pubs/papers/P923.html) |
 | Dinic maximum flow | Repeatedly builds residual level graphs and sends blocking flows; supports general directed capacities in O(V²E) time. | Implemented in Go and Goose | [Dinic, Algorithm for Solution of a Problem of Maximum Flow in Networks with Power Estimation (1970)](https://www.cs.bgu.ac.il/~dinitz/D70.pdf) |
 | Johnson all-pairs shortest paths | Reweights a sparse directed graph with Bellman–Ford potentials, then runs Dijkstra from each vertex; detects negative cycles and uses O(VE + V(V+E)log V) time with binary heaps. | Implemented in Go and Goose | [Johnson, Efficient Algorithms for Shortest Paths in Sparse Networks (JACM 1977)](https://doi.org/10.1145/321992.321993) |
+| Kruskal minimum spanning forest | Sorts weighted undirected edges and uses disjoint-set union to accept only cycle-free edges; returns one minimum tree per connected component in O(E log E) time. | Implemented in Go and Goose | [Kruskal, On the Shortest Spanning Subtree of a Graph and the Traveling Salesman Problem (1956)](https://doi.org/10.1090/S0002-9939-1956-0078686-7) |
 
 ## Original feature inventory
 

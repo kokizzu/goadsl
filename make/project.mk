@@ -7,7 +7,7 @@ legacy-apply:
 	node scripts/archive-legacy.mjs apply
 
 go-format:
-	node scripts/format-go.mjs bitmap collections/fenwick.go collections/lazy_segment_tree.go collections/radix_heap.go collections/segment_tree.go graph/bellman_ford.go graph/dinic.go graph/johnson.go graph/strongly_connected_components.go hashmap spatial stringindex/aho_corasick.go
+	node scripts/format-go.mjs bitmap collections/fenwick.go collections/lazy_segment_tree.go collections/radix_heap.go collections/segment_tree.go graph/bellman_ford.go graph/dinic.go graph/johnson.go graph/kruskal.go graph/strongly_connected_components.go graph/weighted_edge.go hashmap spatial stringindex/aho_corasick.go
 
 go-test:
 	node scripts/project.mjs go-test
