@@ -46,8 +46,25 @@ func TestAVLTreeMutationsMaintainOrderAndBalance(t *testing.T) {
 			if got, ok := tree.Get(key); !ok || got != want[key] {
 				t.Fatalf("Get(%d) = %q, %v; want %q", key, got, ok, want[key])
 			}
+			if got := tree.Rank(key); got != i {
+				t.Fatalf("Rank(%d) = %d, want %d", key, got, i)
+			}
+			if got, ok := tree.Select(i); !ok || got != entries[i] {
+				t.Fatalf("Select(%d) = %+v, %v; want %+v, true", i, got, ok, entries[i])
+			}
+		}
+		for key := -121; key <= 120; key++ {
+			if got, want := tree.Rank(key), sort.SearchInts(keys, key); got != want {
+				t.Fatalf("Rank(%d) = %d, want insertion rank %d", key, got, want)
+			}
 		}
 		checkAVL(t, tree.root)
+	}
+	if _, ok := tree.Select(-1); ok {
+		t.Fatal("Select(-1) succeeded")
+	}
+	if _, ok := tree.Select(tree.Len()); ok {
+		t.Fatal("Select(Len()) succeeded")
 	}
 }
 

@@ -3,14 +3,14 @@ package trees
 import "github.com/kokizzu/goadsl/algorithms"
 
 type avlNode[K, V any] struct {
-	key         K
-	value       V
-	left, right *avlNode[K, V]
-	height      int
+	key                 K
+	value               V
+	left, right         *avlNode[K, V]
+	height, subtreeSize int
 }
 
 // AVLTree is a generic ordered map that keeps subtree heights within one.
-// Set, Get, and Delete take O(log n) worst-case time.
+// Set, Get, Delete, Rank, and Select take O(log n) worst-case time.
 type AVLTree[K, V any] struct {
 	root *avlNode[K, V]
 	size int
@@ -27,6 +27,44 @@ func NewAVLTree[K, V any](less algorithms.Less[K]) *AVLTree[K, V] {
 
 // Len returns the number of keys in the tree.
 func (tree *AVLTree[K, V]) Len() int { return tree.size }
+
+// Rank returns the number of keys strictly less than key. For a missing key,
+// it returns the index where key would appear in an in-order traversal.
+func (tree *AVLTree[K, V]) Rank(key K) int {
+	rank := 0
+	for node := tree.root; node != nil; {
+		if tree.less(key, node.key) {
+			node = node.left
+		} else if tree.less(node.key, key) {
+			rank += avlSubtreeSize(node.left) + 1
+			node = node.right
+		} else {
+			return rank + avlSubtreeSize(node.left)
+		}
+	}
+	return rank
+}
+
+// Select returns the entry at the zero-based index in ascending key order.
+// It returns false when index is outside [0, Len()).
+func (tree *AVLTree[K, V]) Select(index int) (Entry[K, V], bool) {
+	if index < 0 || index >= tree.size {
+		return Entry[K, V]{}, false
+	}
+	for node := tree.root; node != nil; {
+		leftSize := avlSubtreeSize(node.left)
+		switch {
+		case index < leftSize:
+			node = node.left
+		case index == leftSize:
+			return Entry[K, V]{Key: node.key, Value: node.value}, true
+		default:
+			index -= leftSize + 1
+			node = node.right
+		}
+	}
+	return Entry[K, V]{}, false
+}
 
 // Set inserts key/value or replaces the value for an equivalent key. It
 // reports true when an existing key was replaced.
@@ -90,12 +128,20 @@ func avlHeight[K, V any](node *avlNode[K, V]) int {
 	return node.height
 }
 
+func avlSubtreeSize[K, V any](node *avlNode[K, V]) int {
+	if node == nil {
+		return 0
+	}
+	return node.subtreeSize
+}
+
 func avlUpdate[K, V any](node *avlNode[K, V]) {
 	left, right := avlHeight(node.left), avlHeight(node.right)
 	if left < right {
 		left = right
 	}
 	node.height = left + 1
+	node.subtreeSize = avlSubtreeSize(node.left) + avlSubtreeSize(node.right) + 1
 }
 
 func avlRotateRight[K, V any](root *avlNode[K, V]) *avlNode[K, V] {
@@ -143,7 +189,7 @@ func avlRebalance[K, V any](node *avlNode[K, V]) *avlNode[K, V] {
 
 func avlInsert[K, V any](node *avlNode[K, V], key K, value V, less algorithms.Less[K]) (*avlNode[K, V], bool) {
 	if node == nil {
-		return &avlNode[K, V]{key: key, value: value, height: 1}, false
+		return &avlNode[K, V]{key: key, value: value, height: 1, subtreeSize: 1}, false
 	}
 	if less(key, node.key) {
 		var replaced bool

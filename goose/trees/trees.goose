@@ -3,7 +3,7 @@ import std;
 struct TreeNode<K, V> { key: K, value: V, left: i64, right: i64, parent: i64, free_next: i64 }
 struct BST<K, V> { root: i64, length: i64, free_head: i64, nodes: TreeNode<K, V>[>..] }
 struct SplayTree<K, V> { root: i64, length: i64, free_head: i64, nodes: TreeNode<K, V>[>..] }
-struct AVLNode<K, V> { key: K, value: V, left: i64, right: i64, height: i64, free_next: i64 }
+struct AVLNode<K, V> { key: K, value: V, left: i64, right: i64, height: i64, subtree_size: i64, free_next: i64 }
 struct AVLTree<K, V> { root: i64, length: i64, free_head: i64, nodes: AVLNode<K, V>[>..] }
 
 fn bst_alloc<K, V>(tree: BST<K, V>&, key: K, value: V) -> i64 {
@@ -249,10 +249,10 @@ fn avl_alloc<K, V>(tree: AVLTree<K, V>&, key: K, value: V) -> i64 {
     if tree.free_head >= 0 {
         let index = tree.free_head;
         tree.free_head = tree.nodes[index].free_next;
-        tree.nodes[index] = AVLNode<K, V> { key: key, value: value, left: -1, right: -1, height: 1, free_next: -1 };
+        tree.nodes[index] = AVLNode<K, V> { key: key, value: value, left: -1, right: -1, height: 1, subtree_size: 1, free_next: -1 };
         return index;
     }
-    tree.nodes.push(AVLNode<K, V> { key: key, value: value, left: -1, right: -1, height: 1, free_next: -1 });
+    tree.nodes.push(AVLNode<K, V> { key: key, value: value, left: -1, right: -1, height: 1, subtree_size: 1, free_next: -1 });
     return tree.nodes.len - 1;
 }
 
@@ -260,6 +260,7 @@ fn avl_free<K, V>(tree: AVLTree<K, V>&, node: i64) {
     tree.nodes[node].left = -1;
     tree.nodes[node].right = -1;
     tree.nodes[node].height = 0;
+    tree.nodes[node].subtree_size = 0;
     tree.nodes[node].free_next = tree.free_head;
     tree.free_head = node;
     tree.length -= 1;
@@ -270,11 +271,17 @@ fn avl_height<K, V>(tree: AVLTree<K, V>&, node: i64) -> i64 {
     return tree.nodes[node].height;
 }
 
-fn avl_update_height<K, V>(tree: AVLTree<K, V>&, node: i64) {
+fn avl_subtree_size<K, V>(tree: AVLTree<K, V>&, node: i64) -> i64 {
+    if node < 0 { return 0; }
+    return tree.nodes[node].subtree_size;
+}
+
+fn avl_update<K, V>(tree: AVLTree<K, V>&, node: i64) {
     var maximum = avl_height(tree, tree.nodes[node].left);
     let right_height = avl_height(tree, tree.nodes[node].right);
     if right_height > maximum { maximum = right_height; }
     tree.nodes[node].height = maximum + 1;
+    tree.nodes[node].subtree_size = avl_subtree_size(tree, tree.nodes[node].left) + avl_subtree_size(tree, tree.nodes[node].right) + 1;
 }
 
 fn avl_rotate_right<K, V>(tree: AVLTree<K, V>&, root: i64) -> i64 {
@@ -282,8 +289,8 @@ fn avl_rotate_right<K, V>(tree: AVLTree<K, V>&, root: i64) -> i64 {
     let middle = tree.nodes[pivot].right;
     tree.nodes[root].left = middle;
     tree.nodes[pivot].right = root;
-    avl_update_height(tree, root);
-    avl_update_height(tree, pivot);
+    avl_update(tree, root);
+    avl_update(tree, pivot);
     return pivot;
 }
 
@@ -292,14 +299,14 @@ fn avl_rotate_left<K, V>(tree: AVLTree<K, V>&, root: i64) -> i64 {
     let middle = tree.nodes[pivot].left;
     tree.nodes[root].right = middle;
     tree.nodes[pivot].left = root;
-    avl_update_height(tree, root);
-    avl_update_height(tree, pivot);
+    avl_update(tree, root);
+    avl_update(tree, pivot);
     return pivot;
 }
 
 fn avl_rebalance<K, V>(tree: AVLTree<K, V>&, node: i64) -> i64 {
     if node < 0 { return -1; }
-    avl_update_height(tree, node);
+    avl_update(tree, node);
     let balance = avl_height(tree, tree.nodes[node].left) - avl_height(tree, tree.nodes[node].right);
     if balance > 1 {
         let left = tree.nodes[node].left;
@@ -324,6 +331,35 @@ fn avl_find<K, V, F: fn(K, K) -> bool>(tree: AVLTree<K, V>&, key: K) -> i64 {
         if F(key, tree.nodes[node].key) { node = tree.nodes[node].left; }
         else if F(tree.nodes[node].key, key) { node = tree.nodes[node].right; }
         else { return node; }
+    }
+    return -1;
+}
+
+fn avl_rank<K, V, F: fn(K, K) -> bool>(tree: AVLTree<K, V>&, key: K) -> i64 {
+    var rank = 0;
+    var node = tree.root;
+    while node >= 0 {
+        if F(key, tree.nodes[node].key) { node = tree.nodes[node].left; }
+        else if F(tree.nodes[node].key, key) {
+            rank += avl_subtree_size(tree, tree.nodes[node].left) + 1;
+            node = tree.nodes[node].right;
+        } else { return rank + avl_subtree_size(tree, tree.nodes[node].left); }
+    }
+    return rank;
+}
+
+fn avl_select<K, V>(tree: AVLTree<K, V>&, rank: i64) -> i64 {
+    if rank < 0 || rank >= tree.length { return -1; }
+    var index = rank;
+    var node = tree.root;
+    while node >= 0 {
+        let left_size = avl_subtree_size(tree, tree.nodes[node].left);
+        if index < left_size { node = tree.nodes[node].left; }
+        else if index == left_size { return node; }
+        else {
+            index -= left_size + 1;
+            node = tree.nodes[node].right;
+        }
     }
     return -1;
 }
@@ -414,6 +450,15 @@ recursive fn avl_validate<K, V>(tree: AVLTree<K, V>&, node: i64) -> i64 {
     return expected;
 }
 
+recursive fn avl_validate_sizes<K, V>(tree: AVLTree<K, V>&, node: i64) -> i64 {
+    if node < 0 { return 0; }
+    let left_size = avl_validate_sizes(tree, tree.nodes[node].left);
+    let right_size = avl_validate_sizes(tree, tree.nodes[node].right);
+    let expected = left_size + right_size + 1;
+    assert(tree.nodes[node].subtree_size == expected);
+    return expected;
+}
+
 fn less_i64(a: i64, b: i64) -> bool { a < b }
 
 fn main() {
@@ -455,18 +500,36 @@ fn main() {
     assert(avl_set(avl, 6, 999, less_i64));
     let avl_hit = avl_find(avl, 6, less_i64);
     assert(avl_hit >= 0 && avl.nodes[avl_hit].value == 999);
+    assert(avl_rank(avl, 5, less_i64) == 3 && avl_rank(avl, 6, less_i64) == 3);
+    let avl_selected = avl_select(avl, 3);
+    assert(avl_selected >= 0 && avl.nodes[avl_selected].key == 6 && avl.nodes[avl_selected].value == 999);
+    assert(avl_select(avl, -1) < 0 && avl_select(avl, avl.length) < 0);
     assert(avl_delete(avl, 8, less_i64));
     assert(avl_delete(avl, 3, less_i64));
     assert(!avl_delete(avl, 99, less_i64));
-    assert(avl_validate(avl, avl.root) > 0);
+    assert(avl_validate(avl, avl.root) > 0 && avl_validate_sizes(avl, avl.root) == avl.length);
     let avl_sorted = avl_keys(avl);
     assert(avl_sorted.len == 7);
     assert(avl_sorted[0] == 1 && avl_sorted[1] == 4 && avl_sorted[2] == 6 && avl_sorted[3] == 7);
     assert(avl_sorted[4] == 10 && avl_sorted[5] == 13 && avl_sorted[6] == 14);
+    assert(avl_rank(avl, 5, less_i64) == 2 && avl_rank(avl, 7, less_i64) == 3);
+    let after_delete = avl_select(avl, 3);
+    assert(after_delete >= 0 && avl.nodes[after_delete].key == 7);
     var avl_stress = AVLTree<i64, i64> { root: -1, length: 0, free_head: -1, nodes: [] };
     for key in 512 { avl_set(avl_stress, key, key, less_i64); }
-    assert(avl_validate(avl_stress, avl_stress.root) <= 20);
+    assert(avl_validate(avl_stress, avl_stress.root) <= 20 && avl_validate_sizes(avl_stress, avl_stress.root) == 512);
+    for rank in 512 {
+        let selected = avl_select(avl_stress, rank);
+        assert(selected >= 0 && avl_stress.nodes[selected].key == rank);
+        assert(avl_rank(avl_stress, rank, less_i64) == rank);
+    }
+    assert(avl_select(avl_stress, 512) < 0);
     for key in 0..512 { if key % 2 == 1 { assert(avl_delete(avl_stress, key, less_i64)); } }
-    assert(avl_validate(avl_stress, avl_stress.root) <= 20 && avl_stress.length == 256);
+    assert(avl_validate(avl_stress, avl_stress.root) <= 20 && avl_validate_sizes(avl_stress, avl_stress.root) == 256 && avl_stress.length == 256);
+    for rank in 256 {
+        let selected = avl_select(avl_stress, rank);
+        assert(selected >= 0 && avl_stress.nodes[selected].key == rank * 2);
+        assert(avl_rank(avl_stress, rank * 2, less_i64) == rank);
+    }
     print("Goose generic BST, splay tree, and AVL tree: ok");
 }

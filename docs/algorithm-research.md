@@ -1,13 +1,12 @@
-# Algorithm research and implementation queue
+# Algorithm research and implementation inventory
 
-The former bounty list is a requirements inventory, not a ranking. Point
-values have been dropped. The following candidates are grounded in primary
-implementation notes or research papers and are prioritized by broad utility
-and fit with the original repository.
+Every entry below has a tested Go and Goose implementation. The former student
+bounty list and its point values have been retired; this file records the
+implemented features and their primary sources, not outstanding work.
 
-## High-value additions
+## Implemented high-value additions
 
-| Candidate | Why it belongs | Status | Source |
+| Feature | What it provides | Status | Primary source |
 |---|---|---|---|
 | Pattern-defeating quicksort (PDQsort) | Strong general-purpose comparison sort with pattern breaking, nearly-sorted detection, duplicate-aware partitioning, and a heapsort fallback. | Implemented in Go and Goose | [Go slices sort source](https://go.dev/src/slices/zsortordered.go) |
 | Disjoint-set union (union-find) | Maintains incremental connected components with path compression and size-based linking; useful for Kruskal and connectivity workloads. | Implemented in Go and Goose | [Boost disjoint sets](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/utility/disjoint_sets.html) |
@@ -15,6 +14,7 @@ and fit with the original repository.
 | Offline dynamic connectivity | Converts edge-add/remove lifetimes to time intervals, stores them in a segment tree over the operation timeline, and traverses with rollback DSU. Caller-supplied edge IDs support parallel edges and ID reuse after removal; answers are returned in query order. With T operations, I edge lifetimes, and V vertices, it uses O(T log T + I log T log V) time and O(T + I log T) auxiliary space. | Implemented in Go and Goose | [Mannila and Ukkonen, The Set Union Problem with Unlimited Backtracking](https://doi.org/10.1137/S0097539789173597), [Eppstein, Persistence, Offline Algorithms, and Space Compaction](https://ics.uci.edu/~eppstein/pubs/Epp-TR-91-54.pdf) |
 | TimSort | Stable adaptive sort using natural runs, minrun extension, and a balanced merge stack. This implementation omits galloping mode. | Implemented in Go and Goose | [OpenJDK TimSort](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TimSort.java) |
 | AVL tree | Height-balanced ordered map with worst-case logarithmic lookup, insertion, and deletion. | Implemented in Go and Goose | [GNU libavl balancing rule](https://adtinfo.org/libavl.html/AVL-Balancing-Rule.html) |
+| Order-statistic AVL augmentation | Cached subtree sizes add zero-based selection and the count of keys below a key to the existing AVL map, both in O(log n) worst-case time. | Implemented in Go and Goose | [MIT 6.006 lecture on AVL trees and subtree-size augmentation](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/lecture-7-binary-trees-part-2-avl/) |
 | Red-black tree | Parent-linked binary-search map with color invariants, rotations, and worst-case logarithmic lookup, insertion, and deletion. | Implemented in Go and Goose | [GNU libavl insertion](https://adtinfo.org/libavl.html/Inserting-into-a-PRB-Tree.html), [deletion](https://adtinfo.org/libavl.html/Deleting-from-a-PRB-Tree.html) |
 | Robin Hood hash map | Open addressing that gives entries with longer probe distances priority, with backward-shift deletion and explicit generic hash/equality functions. | Implemented in Go and Goose | [Celis, Robin Hood Hashing](https://cs.uwaterloo.ca/research/tr/1986/CS-86-14.pdf) |
 | Swiss-inspired control-byte map | 16-slot groups and 7-bit fingerprints filter key comparisons. Go uses SSE2 control masks on amd64 with a portable fallback; Goose uses a `simd fn` scan with the same scalar semantics. | Implemented in Go and Goose | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables), [Go Swiss Table design](https://go.dev/blog/swisstable), [Goose SIMD reference](https://aardappel.github.io/goose/docs/reference.html) |
@@ -66,14 +66,7 @@ Go and Goose counterparts in the current implementation table. The archived
 `Hello` example remains history-only. The old point values are not used as a
 priority signal.
 
-## Remaining high-value candidates
-
-Implement researched candidates in both languages when the design fits the
-existing packages. Keep this queue selective and add candidates only when their
-use cases, semantics, and source references are clear.
-
-Each addition should define its key/value semantics, duplicate behavior,
+New candidates should define their key/value semantics, duplicate behavior,
 mutation behavior, and complexity limits in package documentation and tests.
-Go uses type parameters and comparator/hash functions; Goose uses
-monomorphized type and compile-time function parameters. Neither side uses
-reflection.
+Go uses type parameters and comparator/hash functions; Goose uses monomorphized
+type and compile-time function parameters. Neither side uses reflection.
