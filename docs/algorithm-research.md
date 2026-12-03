@@ -15,7 +15,7 @@ and fit with the original repository.
 | AVL tree | Height-balanced ordered map with worst-case logarithmic lookup, insertion, and deletion. | Implemented in Go and Goose | [GNU libavl balancing rule](https://adtinfo.org/libavl.html/AVL-Balancing-Rule.html) |
 | Red-black tree | Parent-linked binary-search map with color invariants, rotations, and worst-case logarithmic lookup, insertion, and deletion. | Implemented in Go and Goose | [GNU libavl insertion](https://adtinfo.org/libavl.html/Inserting-into-a-PRB-Tree.html), [deletion](https://adtinfo.org/libavl.html/Deleting-from-a-PRB-Tree.html) |
 | Robin Hood hash map | Open addressing that gives entries with longer probe distances priority, with backward-shift deletion and explicit generic hash/equality functions. | Implemented in Go and Goose | [Celis, Robin Hood Hashing](https://cs.uwaterloo.ca/research/tr/1986/CS-86-14.pdf) |
-| Swiss-inspired control-byte map | 16-slot groups and 7-bit fingerprints filter key comparisons. This Go/Goose implementation uses scalar scans and does not use SIMD. | Implemented in Go and Goose | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables) |
+| Swiss-inspired control-byte map | 16-slot groups and 7-bit fingerprints filter key comparisons. Go uses SSE2 control masks on amd64 with a portable fallback; Goose uses a `simd fn` scan with the same scalar semantics. | Implemented in Go and Goose | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables), [Go Swiss Table design](https://go.dev/blog/swisstable), [Goose SIMD reference](https://aardappel.github.io/goose/docs/reference.html) |
 | B-tree | Multiway ordered map with bounded node occupancy, shallow height, and split/borrow/merge updates. | Implemented in Go and Goose | [Google's generic Go B-tree](https://github.com/google/btree) |
 | B+ tree | Balanced ordered map with values in linked leaves, separator-only internal nodes, range scans, and split/borrow/merge updates. | Implemented in Go and Goose | [Jannink, B+ tree deletion](https://cs.stanford.edu/people/chrismre/cs346/jannink.pdf) |
 | Adaptive radix tree (ART) | Path-compressed keys and adaptive Node4/16/48/256 layouts support byte-ordered traversal, prefix queries, and range scans. | Implemented in Go and Goose | [Leis, Kemper, and Neumann, ART](https://db.in.tum.de/~leis/papers/ART.pdf) |
@@ -34,10 +34,8 @@ priority signal.
 
 ## Remaining high-value candidates
 
-These additions are separate from the completed 2014 examples. Implement them
-in both languages when the design fits the existing packages:
-
-- Hash maps: SIMD-accelerated Swiss-style control-byte scans.
+No candidates remain in the current research queue. New additions should be
+researched and tested in both languages before being listed here.
 
 Each addition should define its key/value semantics, duplicate behavior,
 mutation behavior, and complexity limits in package documentation and tests.

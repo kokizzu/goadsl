@@ -1,25 +1,27 @@
 package hashmap
 
+import "math/bits"
+
 const swissGroupWidth = 16
 const swissControlEmpty uint8 = 0x80
 const swissControlDeleted uint8 = 0xfe
 
 type swissSlot[K, V any] struct {
-	key      K
-	value    V
-	hash     uint64
-	control  uint8
+	key   K
+	value V
+	hash  uint64
 }
 
 // SwissMap is a generic open-addressed map that scans 16-slot control groups
-// and compares 7-bit hash fingerprints before full keys. This scalar variant
-// mirrors the same group behavior in Go and Goose without SIMD instructions.
+// and compares 7-bit hash fingerprints before full keys. The amd64 build uses
+// SSE2 masks; other architectures use the same portable mask semantics.
 type SwissMap[K, V any] struct {
-	slots     []swissSlot[K, V]
-	size      int
+	controls   []uint8
+	slots      []swissSlot[K, V]
+	size       int
 	tombstones int
-	hash      HashFunc[K]
-	equal     EqualFunc[K]
+	hash       HashFunc[K]
+	equal      EqualFunc[K]
 }
 
 // NewSwissMap creates an empty Swiss-inspired map. Hash and equal must be
@@ -29,12 +31,13 @@ func NewSwissMap[K, V any](hash HashFunc[K], equal EqualFunc[K]) *SwissMap[K, V]
 		panic("hashmap: nil hash or equality function")
 	}
 	table := &SwissMap[K, V]{
-		slots: make([]swissSlot[K, V], swissGroupWidth),
-		hash:  hash,
-		equal: equal,
+		controls: make([]uint8, swissGroupWidth),
+		slots:    make([]swissSlot[K, V], swissGroupWidth),
+		hash:     hash,
+		equal:    equal,
 	}
-	for index := range table.slots {
-		table.slots[index].control = swissControlEmpty
+	for index := range table.controls {
+		table.controls[index] = swissControlEmpty
 	}
 	return table
 }
@@ -81,10 +84,11 @@ func (table *SwissMap[K, V]) Set(key K, value V) bool {
 		table.resize(capacity)
 	}
 	index := table.insertionIndex(hash)
-	if table.slots[index].control == swissControlDeleted {
+	if table.controls[index] == swissControlDeleted {
 		table.tombstones--
 	}
-	table.slots[index] = swissSlot[K, V]{key: key, value: value, hash: hash, control: swissFingerprint(hash)}
+	table.slots[index] = swissSlot[K, V]{key: key, value: value, hash: hash}
+	table.controls[index] = swissFingerprint(hash)
 	table.size++
 	return false
 }
@@ -101,7 +105,7 @@ func (table *SwissMap[K, V]) Delete(key K) bool {
 	table.slots[index].key = zeroKey
 	table.slots[index].value = zeroValue
 	table.slots[index].hash = 0
-	table.slots[index].control = swissControlDeleted
+	table.controls[index] = swissControlDeleted
 	table.size--
 	table.tombstones++
 	return true
@@ -123,18 +127,18 @@ func (table *SwissMap[K, V]) find(key K, hash uint64) (int, bool) {
 	groups := len(table.slots) / swissGroupWidth
 	for probe := 0; probe < groups; probe++ {
 		groupStart := (start + offset) & mask
-		emptyFound := false
-		for lane := 0; lane < swissGroupWidth; lane++ {
-			index := (groupStart + lane) & mask
+		masks := swissControlMasks((*[swissGroupWidth]uint8)(table.controls[groupStart:groupStart+swissGroupWidth]), fingerprint)
+		matches := uint16(masks)
+		for matches != 0 {
+			lane := bits.TrailingZeros16(matches)
+			matches &= matches - 1
+			index := groupStart + lane
 			entry := &table.slots[index]
-			if entry.control == fingerprint && entry.hash == hash && table.equal(entry.key, key) {
+			if entry.hash == hash && table.equal(entry.key, key) {
 				return index, true
 			}
-			if entry.control == swissControlEmpty {
-				emptyFound = true
-			}
 		}
-		if emptyFound {
+		if uint16(masks>>16) != 0 {
 			return 0, false
 		}
 		offset += (probe + 1) * swissGroupWidth
@@ -150,19 +154,15 @@ func (table *SwissMap[K, V]) insertionIndex(hash uint64) int {
 	groups := len(table.slots) / swissGroupWidth
 	for probe := 0; probe < groups; probe++ {
 		groupStart := (start + offset) & mask
+		masks := swissControlMasks((*[swissGroupWidth]uint8)(table.controls[groupStart:groupStart+swissGroupWidth]), swissControlDeleted)
+		deleted := uint16(masks)
+		if firstDeleted < 0 && deleted != 0 {
+			firstDeleted = groupStart + bits.TrailingZeros16(deleted)
+		}
+		empty := uint16(masks >> 16)
 		firstEmpty := -1
-		for lane := 0; lane < swissGroupWidth; lane++ {
-			index := (groupStart + lane) & mask
-			switch table.slots[index].control {
-			case swissControlDeleted:
-				if firstDeleted < 0 {
-					firstDeleted = index
-				}
-			case swissControlEmpty:
-				if firstEmpty < 0 {
-					firstEmpty = index
-				}
-			}
+		if empty != 0 {
+			firstEmpty = groupStart + bits.TrailingZeros16(empty)
 		}
 		if firstEmpty >= 0 {
 			if firstDeleted >= 0 {
@@ -180,16 +180,19 @@ func (table *SwissMap[K, V]) insertionIndex(hash uint64) int {
 
 func (table *SwissMap[K, V]) resize(capacity int) {
 	old := table.slots
+	oldControls := table.controls
 	table.slots = make([]swissSlot[K, V], capacity)
-	for index := range table.slots {
-		table.slots[index].control = swissControlEmpty
+	table.controls = make([]uint8, capacity)
+	for index := range table.controls {
+		table.controls[index] = swissControlEmpty
 	}
 	table.size = 0
 	table.tombstones = 0
-	for _, entry := range old {
-		if entry.control < swissControlEmpty {
+	for oldIndex, entry := range old {
+		if oldControls[oldIndex] < swissControlEmpty {
 			index := table.insertionIndex(entry.hash)
 			table.slots[index] = entry
+			table.controls[index] = swissFingerprint(entry.hash)
 			table.size++
 		}
 	}
