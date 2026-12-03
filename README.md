@@ -15,6 +15,7 @@ implementations.
 | Sorting | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort |
 | Searching | binary search, lower bound, jump search, signed 64-bit interpolation search | binary search, lower bound, jump search, signed 64-bit interpolation search |
 | Collections | ring-buffer deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists | deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists |
+| Ordered maps | generic unbalanced BST and self-adjusting splay tree | generic index-backed BST and self-adjusting splay tree |
 
 This table is updated as implementations and matching tests are completed.
 The older bounty list is treated as a feature inventory; its point values are
