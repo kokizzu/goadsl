@@ -20,7 +20,7 @@ implementations.
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets, byte trie, compressed radix tree with prefix enumeration, and Aho–Corasick multi-pattern byte matching | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets and prefix counts, byte trie, compressed radix tree with prefix counts and ordered range scans, and generic Aho–Corasick matching |
 | Integer sets | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations |
 | Spatial indexes | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; R-tree uses fixed node arrays and supports up to eight dimensions |
-| Graphs | heap-based Dijkstra with path reconstruction; disjoint-set union (union-find) | heap-based Dijkstra over compressed sparse rows; disjoint-set union (union-find) |
+| Graphs | heap-based Dijkstra with path reconstruction; disjoint-set union (union-find); iterative Tarjan strongly connected components | heap-based Dijkstra over compressed sparse rows; disjoint-set union (union-find); iterative Tarjan strongly connected components |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
 This table is updated as implementations and matching tests are completed.
