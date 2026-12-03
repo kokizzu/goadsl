@@ -1,4 +1,4 @@
-.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-test go-vet goose-test
+.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-gomory-hu go-test go-vet goose-test
 
 legacy-plan:
 	node scripts/archive-legacy.mjs plan
@@ -23,6 +23,9 @@ go-format-edmonds-matching:
 
 go-format-implicit-treap:
 	node scripts/format-go.mjs collections/implicit_treap.go collections/implicit_treap_test.go
+
+go-format-gomory-hu:
+	node scripts/format-go.mjs graph/dinic.go graph/gomory_hu.go graph/gomory_hu_test.go
 
 go-test:
 	node scripts/project.mjs go-test

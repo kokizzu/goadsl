@@ -32,22 +32,38 @@ type residualFlowEdge struct {
 // returns errors for invalid vertices, negative capacities, or a flow value
 // that cannot fit in int64. It runs in O(V²E) time and O(V+E) auxiliary space.
 func Dinic(vertexCount int, edges []FlowEdge, source, sink int) (int64, error) {
+	flow, _, err := dinicMaxFlow(vertexCount, edges, source, sink, false)
+	return flow, err
+}
+
+// dinicWithCut returns the residual source side of a minimum cut along with
+// the maximum flow. The public Dinic API intentionally exposes only the flow.
+func dinicWithCut(vertexCount int, edges []FlowEdge, source, sink int) (int64, []bool, error) {
+	return dinicMaxFlow(vertexCount, edges, source, sink, true)
+}
+
+func dinicMaxFlow(vertexCount int, edges []FlowEdge, source, sink int, includeSourceSide bool) (int64, []bool, error) {
 	if source < 0 || source >= vertexCount {
-		return 0, ErrInvalidSource
+		return 0, nil, ErrInvalidSource
 	}
 	if sink < 0 || sink >= vertexCount {
-		return 0, ErrInvalidSink
+		return 0, nil, ErrInvalidSink
 	}
 	for _, edge := range edges {
 		if edge.From < 0 || edge.From >= vertexCount || edge.To < 0 || edge.To >= vertexCount {
-			return 0, ErrInvalidEdge
+			return 0, nil, ErrInvalidEdge
 		}
 		if edge.Capacity < 0 {
-			return 0, ErrInvalidCapacity
+			return 0, nil, ErrInvalidCapacity
 		}
 	}
 	if source == sink {
-		return 0, nil
+		if !includeSourceSide {
+			return 0, nil, nil
+		}
+		sourceSide := make([]bool, vertexCount)
+		sourceSide[source] = true
+		return 0, sourceSide, nil
 	}
 
 	adjacency := make([][]int, vertexCount)
@@ -83,7 +99,14 @@ func Dinic(vertexCount int, edges []FlowEdge, source, sink int) (int64, error) {
 			}
 		}
 		if level[sink] < 0 {
-			return maxFlow, nil
+			if !includeSourceSide {
+				return maxFlow, nil, nil
+			}
+			sourceSide := make([]bool, vertexCount)
+			for vertex, distance := range level {
+				sourceSide[vertex] = distance >= 0
+			}
+			return maxFlow, sourceSide, nil
 		}
 
 		nextEdge := make([]int, vertexCount)
@@ -117,7 +140,7 @@ func Dinic(vertexCount int, edges []FlowEdge, source, sink int) (int64, error) {
 				break
 			}
 			if pushed > math.MaxInt64-maxFlow {
-				return 0, ErrFlowOverflow
+				return 0, nil, ErrFlowOverflow
 			}
 			maxFlow += pushed
 		}
