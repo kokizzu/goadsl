@@ -16,6 +16,8 @@ implementations.
 | Searching | binary search, lower bound, jump search, signed 64-bit interpolation search | binary search, lower bound, jump search, signed 64-bit interpolation search |
 | Collections | ring-buffer deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists | deque, queue, binary heap, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists |
 | Ordered maps | generic unbalanced BST and self-adjusting splay tree | generic index-backed BST and self-adjusting splay tree |
+| Graphs | heap-based Dijkstra with path reconstruction | heap-based Dijkstra over compressed sparse rows |
+| Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
 This table is updated as implementations and matching tests are completed.
 The older bounty list is treated as a feature inventory; its point values are
@@ -25,6 +27,9 @@ Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
 non-empty or in-range preconditions; insertion and update operations return a
 boolean when their index can be rejected without mutating the collection.
+Go Dijkstra and knapsack functions return errors for invalid input; Goose
+Dijkstra returns `false` and Goose knapsack returns `-1` for invalid input or
+an unrepresentable value.
 
 ## Checks
 
