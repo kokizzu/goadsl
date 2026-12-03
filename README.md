@@ -20,7 +20,7 @@ implementations.
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets, byte trie, compressed radix tree with prefix enumeration, and Aho–Corasick multi-pattern byte matching | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets and prefix counts, byte trie, compressed radix tree with prefix counts and ordered range scans, and generic Aho–Corasick matching |
 | Integer sets | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations |
 | Spatial indexes | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; R-tree uses fixed node arrays and supports up to eight dimensions |
-| Graphs | heap-based Dijkstra with path reconstruction; disjoint-set union (union-find); iterative Tarjan strongly connected components | heap-based Dijkstra over compressed sparse rows; disjoint-set union (union-find); iterative Tarjan strongly connected components |
+| Graphs | heap-based Dijkstra with path reconstruction; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; disjoint-set union (union-find); iterative Tarjan strongly connected components | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; Bellman–Ford accepts negative edges and rejects reachable negative cycles; disjoint-set union (union-find); iterative Tarjan strongly connected components |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
 This table is updated as implementations and matching tests are completed.
@@ -29,9 +29,12 @@ Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
 non-empty or in-range preconditions; insertion and update operations return a
 boolean when their index can be rejected without mutating the collection.
-Go Dijkstra and knapsack functions return errors for invalid input; Goose
-Dijkstra returns `false` and Goose knapsack returns `-1` for invalid input or
-an unrepresentable value.
+Go Dijkstra and Bellman–Ford return errors for invalid input; Bellman–Ford also
+returns errors for reachable negative cycles and distances outside the supported
+`int64` range. Goose Dijkstra and Bellman–Ford return `false` for invalid input,
+reachable negative cycles, or unsupported distances. Go knapsack returns errors
+for invalid input; Goose knapsack returns `-1` for invalid input or an
+unrepresentable value.
 Spatial range bounds are closed. The Goose k-d tree stores point-major flat
 coordinates with a parallel value slice; the Goose R-tree uses fixed-size node
 arrays for one through eight dimensions.

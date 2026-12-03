@@ -14,7 +14,8 @@ var (
 	ErrNegativeWeight = errors.New("graph: Dijkstra requires nonnegative edge weights")
 )
 
-// Edge is a directed, nonnegative-weight edge to To.
+// Edge is a directed edge to To. Dijkstra requires nonnegative weights;
+// BellmanFord accepts negative weights.
 type Edge struct {
 	To     int
 	Weight int64
@@ -77,8 +78,9 @@ func Dijkstra(adjacency [][]Edge, source int) (distance []int64, previous []int,
 	return distance, previous, nil
 }
 
-// Path reconstructs a source-to-target route from Dijkstra's predecessor list.
-// It returns false for invalid or unreachable targets.
+// Path reconstructs a source-to-target route from a shortest-path predecessor
+// list returned by Dijkstra or BellmanFord. It returns false for invalid or
+// unreachable targets.
 func Path(distance []int64, previous []int, source, target int) ([]int, bool) {
 	if len(distance) != len(previous) || source < 0 || source >= len(distance) || target < 0 || target >= len(distance) || distance[target] == math.MaxInt64 {
 		return nil, false
