@@ -46,6 +46,7 @@ and fit with the original repository.
 | Undirected bridges and articulation points | Iterative DFS low-link values find cut edges and cut vertices in O(V+E) time; skipping the parent edge by ID preserves correctness for parallel edges. | Implemented in Go and Goose | [Tarjan, Depth-First Search and Linear Graph Algorithms (1972)](https://doi.org/10.1137/0201010) |
 | Eulerian trails and circuits | Hierholzer's edge-stack traversal constructs directed or undirected trails in O(V+E) time; edge IDs preserve parallel edges and self-loops. | Implemented in Go and Goose | [Hierholzer, Ueber die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren (1873)](https://doi.org/10.1007/BF01442866) |
 | Lowest common ancestor | A validated rooted-tree index stores power-of-two ancestor jumps, answering LCA, kth-ancestor, and distance queries in O(log V) time after O(V log V) preprocessing. | Implemented in Go and Goose | [Harel and Tarjan, Fast Algorithms for Finding Nearest Common Ancestors (1984)](https://doi.org/10.1137/0213024) |
+| Link-cut tree | Splay-based dynamic forests support link, cut, connectivity, vertex-value updates, and ordered path folds with amortized O(log V) operations. | Implemented in Go and Goose | [Sleator and Tarjan, A Data Structure for Dynamic Trees (1983)](https://doi.org/10.1016/0022-0000(83)90006-5) |
 
 ## Original feature inventory
 
