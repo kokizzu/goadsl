@@ -14,10 +14,16 @@ implementations.
 |---|---|---|
 | Sorting | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, stable merge sort, stable in-place merge sort |
 | Searching | binary search, lower bound, jump search, signed 64-bit interpolation search | binary search, lower bound, jump search, signed 64-bit interpolation search |
+| Collections | ring-buffer deque, queue, binary heap, segmented vector, unrolled list, doubly linked list, doubly circular list | deque, queue, binary heap, segmented vector, unrolled list, doubly linked list, doubly circular list |
 
 This table is updated as implementations and matching tests are completed.
 The older bounty list is treated as a feature inventory; its point values are
 obsolete.
+
+Go collection operations report empty or out-of-range results with booleans.
+Goose collection `pop`, `remove`, and indexed `at` operations assert their
+non-empty or in-range preconditions; insertion and update operations return a
+boolean when their index can be rejected without mutating the collection.
 
 ## Checks
 
