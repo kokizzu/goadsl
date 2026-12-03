@@ -7,7 +7,7 @@ legacy-apply:
 	node scripts/archive-legacy.mjs apply
 
 go-format:
-	node scripts/format-go.mjs bitmap
+	node scripts/format-go.mjs bitmap spatial
 
 go-test:
 	node scripts/project.mjs go-test

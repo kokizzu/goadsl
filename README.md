@@ -19,6 +19,7 @@ implementations.
 | Hash maps | Robin Hood probing and Swiss-inspired scalar 16-slot control groups; supplied hash/equality functions | generic Robin Hood probing and Swiss-inspired scalar 16-slot control groups; supplied hash/equality functions |
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), byte trie, and compressed radix tree with prefix enumeration | generic Adaptive Radix Tree (Node4/16/48/256), byte trie, and compressed radix tree with prefix counts and ordered range scans |
 | Integer sets | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations |
+| Spatial indexes | static balanced k-d tree for finite fixed-dimension points; inclusive range queries and exact nearest neighbor | static balanced k-d tree for finite fixed-dimension points; inclusive range queries and exact nearest neighbor, using flat point-major coordinates and parallel values |
 | Graphs | heap-based Dijkstra with path reconstruction; disjoint-set union (union-find) | heap-based Dijkstra over compressed sparse rows; disjoint-set union (union-find) |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 

@@ -21,6 +21,7 @@ and fit with the original repository.
 | Adaptive radix tree (ART) | Path-compressed keys and adaptive Node4/16/48/256 layouts support byte-ordered traversal, prefix queries, and range scans. | Implemented in Go and Goose | [Leis, Kemper, and Neumann, ART](https://db.in.tum.de/~leis/papers/ART.pdf) |
 | Bloom filter | Generic approximate-membership filter sized from expected capacity and target false-positive rate with caller-supplied stable hashes; false positives are possible, false negatives are not. | Implemented in Go and Goose | [Bloom, Space/Time Trade-offs in Hash Coding with Allowable Errors](https://sigmod.org/publications/dblp/db/journals/cacm/Bloom70.html) |
 | Roaring bitmap | Two-level 32-bit integer sets use sorted 16-bit arrays through cardinality 4096 and dense bitmap containers above it, with union, intersection, and difference. This implementation follows the original array/bitmap design and omits run containers. | Implemented in Go and Goose | [Chambi, Lemire, Kaser, and Godin, Better bitmap performance with Roaring bitmaps](https://arxiv.org/abs/1402.6407) |
+| k-d tree | Static balanced point index with cyclic split axes, inclusive orthogonal range queries, and exact Euclidean nearest-neighbor search. Median selection usually gives O(n log n) construction; deterministic quickselect has an O(n²) worst case. | Implemented in Go and Goose | [Bentley, Multidimensional Binary Search Trees Used for Associative Searching (1975)](https://doi.org/10.1145/361002.361007) |
 | R-tree | Dynamic multidimensional index for non-point objects such as rectangles and geographic bounds. | Queued | [Guttman, R-trees (SIGMOD 1984)](https://doi.org/10.1145/602259.602266) |
 
 ## Original feature inventory
@@ -37,7 +38,7 @@ in both languages when the design fits the existing packages:
 
 - Hash maps: SIMD-accelerated Swiss-style control-byte scans.
 - String indexes: burst/HAT-trie variants.
-- Spatial indexes: k-d tree and R-tree.
+- Spatial indexes: R-tree.
 
 Each addition should define its key/value semantics, duplicate behavior,
 mutation behavior, and complexity limits in package documentation and tests.
