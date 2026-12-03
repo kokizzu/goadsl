@@ -23,6 +23,7 @@ and fit with the original repository.
 | Roaring bitmap | Two-level 32-bit integer sets use sorted 16-bit arrays through cardinality 4096 and dense bitmap containers above it, with union, intersection, and difference. This implementation follows the original array/bitmap design and omits run containers. | Implemented in Go and Goose | [Chambi, Lemire, Kaser, and Godin, Better bitmap performance with Roaring bitmaps](https://arxiv.org/abs/1402.6407) |
 | k-d tree | Static balanced point index with cyclic split axes, inclusive orthogonal range queries, and exact Euclidean nearest-neighbor search. Median selection usually gives O(n log n) construction; deterministic quickselect has an O(n²) worst case. | Implemented in Go and Goose | [Bentley, Multidimensional Binary Search Trees Used for Associative Searching (1975)](https://doi.org/10.1145/361002.361007) |
 | R-tree | Dynamic rectangle index with quadratic splits, closed intersection queries, and condensing deletion. Both implementations use capacity 8, minimum non-root occupancy 4, and one through eight dimensions. | Implemented in Go and Goose | [Guttman, R-trees: A Dynamic Index Structure for Spatial Searching (SIGMOD 1984)](https://doi.org/10.1145/602259.602266) |
+| HAT-trie | Combines a byte trie with cache-conscious hash buckets that burst into trie nodes at a configurable occupancy limit. Supports insert, lookup, replacement, deletion, and prefix queries; Goose reuses freed key-byte ranges. | Implemented in Go and Goose | [Askitis and Sinha, HAT-trie: A Cache-conscious Trie-based Data Structure for Strings](https://crpit.scem.westernsydney.edu.au/confpapers/CRPITV62Askitis.pdf) |
 
 ## Original feature inventory
 
@@ -37,7 +38,6 @@ These additions are separate from the completed 2014 examples. Implement them
 in both languages when the design fits the existing packages:
 
 - Hash maps: SIMD-accelerated Swiss-style control-byte scans.
-- String indexes: burst/HAT-trie variants.
 
 Each addition should define its key/value semantics, duplicate behavior,
 mutation behavior, and complexity limits in package documentation and tests.

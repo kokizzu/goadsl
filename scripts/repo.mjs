@@ -101,7 +101,9 @@ if (operation === 'state') {
   if (!message) throw new Error('Usage: make repo-commit MESSAGE="clear concise message"');
   if (!git(['diff', '--cached', '--name-only'])) throw new Error('No staged changes to commit');
   git(['diff', '--cached', '--check'], { stdio: 'inherit' });
-  if (git(['diff', '--name-only'])) throw new Error('Refusing to commit while unstaged tracked changes remain');
+  const stagedPaths = git(['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
+  const unstagedStagedPaths = git(['diff', '--name-only', '--', ...stagedPaths]);
+  if (unstagedStagedPaths) throw new Error(`Refusing to commit paths with unstaged edits: ${unstagedStagedPaths}`);
   git(['commit', '-m', message], { stdio: 'inherit' });
 } else if (operation === 'push') {
   verifyPrimary();
