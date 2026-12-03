@@ -13,6 +13,7 @@ and fit with the original repository.
 | Disjoint-set union (union-find) | Maintains incremental connected components with path compression and size-based linking; useful for Kruskal and connectivity workloads. | Implemented in Go and Goose | [Boost disjoint sets](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/utility/disjoint_sets.html) |
 | TimSort | Stable adaptive sort using natural runs, minrun extension, and a balanced merge stack. This implementation omits galloping mode. | Implemented in Go and Goose | [OpenJDK TimSort](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TimSort.java) |
 | AVL tree | Height-balanced ordered map with worst-case logarithmic lookup, insertion, and deletion. | Implemented in Go and Goose | [GNU libavl balancing rule](https://adtinfo.org/libavl.html/AVL-Balancing-Rule.html) |
+| Red-black tree | Parent-linked binary-search map with color invariants, rotations, and worst-case logarithmic lookup, insertion, and deletion. | Implemented in Go and Goose | [GNU libavl insertion](https://adtinfo.org/libavl.html/Inserting-into-a-PRB-Tree.html), [deletion](https://adtinfo.org/libavl.html/Deleting-from-a-PRB-Tree.html) |
 | Robin Hood hash map | Open addressing that gives entries with longer probe distances priority, with backward-shift deletion and explicit generic hash/equality functions. | Implemented in Go and Goose | [Celis, Robin Hood Hashing](https://cs.uwaterloo.ca/research/tr/1986/CS-86-14.pdf) |
 | Swiss-inspired control-byte map | 16-slot groups and 7-bit fingerprints filter key comparisons. This Go/Goose implementation uses scalar scans and does not use SIMD. | Implemented in Go and Goose | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables) |
 | B-tree | Multiway ordered map with bounded node occupancy, shallow height, and split/borrow/merge updates. | Implemented in Go and Goose | [Google's generic Go B-tree](https://github.com/google/btree) |
@@ -32,7 +33,7 @@ priority signal.
 These additions are separate from the completed 2014 examples. Implement them
 in both languages when the design fits the existing packages:
 
-- Ordered maps: red-black trees and a B+ tree.
+- Ordered maps: a B+ tree.
 - Hash maps: SIMD-accelerated Swiss-style control-byte scans.
 - String indexes: adaptive radix tree and burst/HAT-trie variants.
 - Integer sets: Bloom filters and Roaring bitmaps.
