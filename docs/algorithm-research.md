@@ -24,6 +24,7 @@ and fit with the original repository.
 | k-d tree | Static balanced point index with cyclic split axes, inclusive orthogonal range queries, and exact Euclidean nearest-neighbor search. Median selection usually gives O(n log n) construction; deterministic quickselect has an O(n²) worst case. | Implemented in Go and Goose | [Bentley, Multidimensional Binary Search Trees Used for Associative Searching (1975)](https://doi.org/10.1145/361002.361007) |
 | R-tree | Dynamic rectangle index with quadratic splits, closed intersection queries, and condensing deletion. Both implementations use capacity 8, minimum non-root occupancy 4, and one through eight dimensions. | Implemented in Go and Goose | [Guttman, R-trees: A Dynamic Index Structure for Spatial Searching (SIGMOD 1984)](https://doi.org/10.1145/602259.602266) |
 | HAT-trie | Combines a byte trie with cache-conscious hash buckets that burst into trie nodes at a configurable occupancy limit. Supports insert, lookup, replacement, deletion, and prefix queries; Goose reuses freed key-byte ranges. | Implemented in Go and Goose | [Askitis and Sinha, HAT-trie: A Cache-conscious Trie-based Data Structure for Strings](https://crpit.scem.westernsydney.edu.au/confpapers/CRPITV62Askitis.pdf) |
+| Monotone radix heap | A generic-value priority queue for nondecreasing `uint64` keys; redistributes XOR-prefix buckets when extracting a new minimum. It fits Dijkstra and other monotone-key workloads; lower-than-last pushes are rejected. | Implemented in Go and Goose | [Ahuja, Mehlhorn, Orlin, and Tarjan, Faster Algorithms for the Shortest Path Problem](https://doi.org/10.1145/77600.77615) |
 
 ## Original feature inventory
 
@@ -34,8 +35,10 @@ priority signal.
 
 ## Remaining high-value candidates
 
-No candidates remain in the current research queue. New additions should be
-researched and tested in both languages before being listed here.
+Implement these in both languages when the design fits the existing packages:
+
+- Aho–Corasick multi-pattern byte search, with overlapping matches and pattern IDs. [Aho and Corasick, Efficient String Matching](https://doi.org/10.1145/360825.360855)
+- Fenwick tree for generic cumulative aggregates and frequency tables. [Fenwick, A New Data Structure for Cumulative Frequency Tables](https://doi.org/10.1002/spe.4380240306)
 
 Each addition should define its key/value semantics, duplicate behavior,
 mutation behavior, and complexity limits in package documentation and tests.
