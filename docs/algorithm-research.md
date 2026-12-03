@@ -26,6 +26,7 @@ and fit with the original repository.
 | HAT-trie | Combines a byte trie with cache-conscious hash buckets that burst into trie nodes at a configurable occupancy limit. Supports insert, lookup, replacement, deletion, and prefix queries; Goose reuses freed key-byte ranges. | Implemented in Go and Goose | [Askitis and Sinha, HAT-trie: A Cache-conscious Trie-based Data Structure for Strings](https://crpit.scem.westernsydney.edu.au/confpapers/CRPITV62Askitis.pdf) |
 | Aho–Corasick | Fixed-set multi-pattern byte search with failure links and output links; reports overlaps, suffix matches, duplicate pattern IDs, and byte offsets in output-sensitive time. Empty patterns are rejected. | Implemented in Go and Goose | [Aho and Corasick, Efficient String Matching](https://doi.org/10.1145/360825.360855) |
 | Monotone radix heap | A generic-value priority queue for nondecreasing `uint64` keys; redistributes XOR-prefix buckets when extracting a new minimum. It fits Dijkstra and other monotone-key workloads; lower-than-last pushes are rejected. | Implemented in Go and Goose | [Ahuja, Mehlhorn, Orlin, and Tarjan, Faster Algorithms for the Shortest Path Problem](https://doi.org/10.1145/77600.77615) |
+| Fenwick tree | Generic point-delta updates and prefix/range aggregates over a commutative group; useful for cumulative frequencies and online sums in O(log n) per update or query. | Implemented in Go and Goose | [Fenwick, A New Data Structure for Cumulative Frequency Tables](https://doi.org/10.1002/spe.4380240306) |
 
 ## Original feature inventory
 
@@ -36,9 +37,9 @@ priority signal.
 
 ## Remaining high-value candidates
 
-Implement these in both languages when the design fits the existing packages:
-
-- Fenwick tree for generic cumulative aggregates and frequency tables. [Fenwick, A New Data Structure for Cumulative Frequency Tables](https://doi.org/10.1002/spe.4380240306)
+Implement researched candidates in both languages when the design fits the
+existing packages. Keep this queue selective and add candidates only when their
+use cases, semantics, and source references are clear.
 
 Each addition should define its key/value semantics, duplicate behavior,
 mutation behavior, and complexity limits in package documentation and tests.
