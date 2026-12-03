@@ -22,7 +22,7 @@ implementations.
 | Spatial indexes | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; R-tree uses fixed node arrays and supports up to eight dimensions |
 | Graphs | heap-based Dijkstra with path reconstruction; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Kruskal minimum spanning forest; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; Johnson all-pairs shortest paths with negative-edge support; Kruskal minimum spanning forest; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
 | Tree queries | rooted-tree binary-lifting index for lowest common ancestor, kth ancestor, and distance queries | rooted-tree binary-lifting index for lowest common ancestor, kth ancestor, and distance queries |
-| Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
+| Optimization | minimum Li Chao tree for arbitrary-order line insertion and discrete point queries; 0/1 and unbounded knapsack with item reconstruction | minimum Li Chao tree for arbitrary-order line insertion and discrete point queries; 0/1 and unbounded knapsack with item reconstruction |
 
 This table is updated as implementations and matching tests are completed.
 
@@ -43,6 +43,10 @@ timelines.
 Go Eulerian trail functions return `ErrNoEulerianTrail` when degree or
 connectivity conditions prevent using every edge exactly once.
 `NewLCAIndex` rejects invalid roots and graphs that are not connected trees.
+`NewMinLiChaoTree` requires strictly increasing coordinates. `AddLine` rejects
+line evaluations that exceed `int64`; `Query` accepts only configured
+coordinates. The Goose Li Chao initializer, insertion, and query functions
+return `false` for invalid input or overflow.
 Bellman–Ford and Johnson also report negative cycles, and both shortest-path
 APIs report distances outside the supported `int64` range. Dinic and
 push-relabel report when the maximum flow exceeds `int64` or internal excess
