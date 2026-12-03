@@ -18,6 +18,7 @@ func TestSortsAgainstStandardLibrary(t *testing.T) {
 		"heap":      HeapSort[int],
 		"quick":     QuickSort[int],
 		"pdq":       PDQSort[int],
+		"tim":       TimSort[int],
 		"stable":    StableMergeSort[int],
 		"in-place":  InPlaceMergeSort[int],
 	}
@@ -38,6 +39,93 @@ func TestSortsAgainstStandardLibrary(t *testing.T) {
 			}
 		})
 		}
+}
+
+func TestTimSortStabilityAndNaturalRuns(t *testing.T) {
+	type item struct {
+		key, order int
+	}
+	data := make([]item, 256)
+	for i := range data {
+		data[i] = item{key: (i*73 + i/9) % 17, order: i}
+	}
+	TimSort(data, func(a, b item) bool { return a.key < b.key })
+	for i := 1; i < len(data); i++ {
+		if data[i-1].key > data[i].key {
+			t.Fatalf("keys are out of order at %d: %v", i, data)
+		}
+		if data[i-1].key == data[i].key && data[i-1].order > data[i].order {
+			t.Fatalf("equal keys lost input order at %d: %v", i, data)
+		}
+	}
+}
+
+func TestTimSortAdversarialShapes(t *testing.T) {
+	const size = 10000
+	shapes := []struct {
+		name string
+		fill func([]int)
+	}{
+		{"ascending", func(data []int) {
+			for i := range data {
+				data[i] = i
+			}
+		}},
+		{"descending", func(data []int) {
+			for i := range data {
+				data[i] = len(data) - i
+			}
+		}},
+		{"equal", func(data []int) {
+			for i := range data {
+				data[i] = 7
+			}
+		}},
+		{"organ pipe", func(data []int) {
+			for i := range data {
+				if i <= len(data)/2 {
+					data[i] = i
+				} else {
+					data[i] = len(data) - i
+				}
+			}
+		}},
+		{"sawtooth", func(data []int) {
+			for i := range data {
+				data[i] = i % 97
+			}
+		}},
+		{"few values", func(data []int) {
+			for i := range data {
+				data[i] = (i*7919 + i/7) % 19
+			}
+		}},
+		{"sparse inversions", func(data []int) {
+			for i := range data {
+				data[i] = i
+			}
+			for i := 257; i+1 < len(data); i += 509 {
+				data[i], data[i+1] = data[i+1], data[i]
+			}
+		}},
+		{"deterministic permutation", func(data []int) {
+			for i := range data {
+				data[i] = (i * 7919) % len(data)
+			}
+		}},
+	}
+	for _, shape := range shapes {
+		t.Run(shape.name, func(t *testing.T) {
+			data := make([]int, size)
+			shape.fill(data)
+			want := slices.Clone(data)
+			sort.Ints(want)
+			TimSort(data, intLess)
+			if !slices.Equal(data, want) {
+				t.Fatalf("result differs from standard sort for %s", shape.name)
+			}
+		})
+	}
 }
 
 func TestPDQSortAdversarialShapes(t *testing.T) {

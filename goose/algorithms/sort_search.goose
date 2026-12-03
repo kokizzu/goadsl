@@ -1,5 +1,8 @@
 import std;
 
+struct SortItem { key: i64, order: i64 }
+struct TimRun { base: i64, length: i64 }
+
 fn insertion_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
     for i in 1..data.len {
         var j = i;
@@ -342,6 +345,149 @@ fn pdq_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
     pdq_sort_range(data, 0, data.len, depth, F);
 }
 
+fn tim_min_run(length: i64) -> i64 {
+    var remaining = length;
+    var rounded = 0;
+    while remaining >= 32 {
+        rounded |= remaining & 1;
+        remaining /= 2;
+    }
+    return remaining + rounded;
+}
+
+fn tim_reverse<T>(data: T[>..]&, start: i64, end: i64) {
+    var left = start;
+    var right = end;
+    while left < right - 1 {
+        right -= 1;
+        swap(data[left], data[right]);
+        left += 1;
+    }
+}
+
+fn tim_count_run<T, F: fn(T, T) -> bool>(data: T[>..]&, start: i64) -> i64 {
+    var end = start + 2;
+    if F(data[start + 1], data[start]) {
+        while end < data.len && F(data[end], data[end - 1]) { end += 1; }
+        tim_reverse(data, start, end);
+        return end;
+    }
+    while end < data.len && !F(data[end], data[end - 1]) { end += 1; }
+    return end;
+}
+
+fn tim_binary_insertion<T, F: fn(T, T) -> bool>(data: T[>..]&, start: i64, end: i64, sorted_end: i64) {
+    for index in sorted_end..end {
+        let value = data[index];
+        var low = start;
+        var high = index;
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if F(value, data[middle]) { high = middle; }
+            else { low = middle + 1; }
+        }
+        var at = index;
+        while at > low {
+            data[at] .= data[at - 1];
+            at -= 1;
+        }
+        data[low] .= value;
+    }
+}
+
+fn tim_merge_at<T, F: fn(T, T) -> bool>(data: T[>..]&, runs: TimRun[>..]&, index: i64, temporary: T[>..]&) {
+    let left = runs[index];
+    let right = runs[index + 1];
+    let left_end = left.base + left.length;
+    let right_end = right.base + right.length;
+    if F(data[right.base], data[left_end - 1]) {
+        while temporary.len > 0 { temporary.pop(); }
+        if left.length <= right.length {
+            for at in left.base..left_end { temporary.push(data[at]); }
+            var left_at = 0;
+            var right_at = right.base;
+            var output = left.base;
+            while left_at < temporary.len && right_at < right_end {
+                if F(data[right_at], temporary[left_at]) {
+                    data[output] .= data[right_at];
+                    right_at += 1;
+                } else {
+                    data[output] .= temporary[left_at];
+                    left_at += 1;
+                }
+                output += 1;
+            }
+            while left_at < temporary.len {
+                data[output] .= temporary[left_at];
+                left_at += 1;
+                output += 1;
+            }
+        } else {
+            for at in right.base..right_end { temporary.push(data[at]); }
+            var left_at = left_end - 1;
+            var right_at = temporary.len - 1;
+            var output = right_end - 1;
+            while left_at >= left.base && right_at >= 0 {
+                if F(temporary[right_at], data[left_at]) {
+                    data[output] .= data[left_at];
+                    left_at -= 1;
+                } else {
+                    data[output] .= temporary[right_at];
+                    right_at -= 1;
+                }
+                output -= 1;
+            }
+            while right_at >= 0 {
+                data[output] .= temporary[right_at];
+                right_at -= 1;
+                output -= 1;
+            }
+        }
+    }
+    runs[index].length = left.length + right.length;
+    runs.remove_at(index + 1);
+}
+
+fn tim_collapse_runs<T, F: fn(T, T) -> bool>(data: T[>..]&, runs: TimRun[>..]&, temporary: T[>..]&) {
+    loop {
+        let count = runs.len;
+        if count < 2 { return; }
+        var index = count - 2;
+        if (count >= 3 && runs[count - 3].length <= runs[count - 2].length + runs[count - 1].length) ||
+            (count >= 4 && runs[count - 4].length <= runs[count - 2].length + runs[count - 1].length) {
+            if count >= 3 && runs[count - 3].length < runs[count - 1].length { index -= 1; }
+        } else if runs[index].length > runs[index + 1].length {
+            return;
+        }
+        tim_merge_at(data, runs, index, temporary, F);
+    }
+}
+
+fn tim_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
+    if data.len < 2 { return; }
+    let min_run = tim_min_run(data.len);
+    var runs: TimRun[>..] = [];
+    var temporary: T[>..] = [];
+    var start = 0;
+    while start < data.len {
+        var run_end = tim_count_run(data, start, F);
+        var force_end = start + min_run;
+        if force_end > data.len { force_end = data.len; }
+        if run_end < force_end {
+            tim_binary_insertion(data, start, force_end, run_end, F);
+            run_end = force_end;
+        }
+        runs.push(TimRun { base: start, length: run_end - start });
+        tim_collapse_runs(data, runs, temporary, F);
+        start = run_end;
+    }
+    while runs.len > 1 {
+        var index = runs.len - 2;
+        if index > 0 && runs[index - 1].length < runs[index + 1].length { index -= 1; }
+        tim_merge_at(data, runs, index, temporary, F);
+    }
+}
+
 fn shell_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
     var gaps: i64[>..] = [1, 4, 10, 23, 57, 132, 301, 701];
     var next = gaps[gaps.len - 1] * 9 / 4;
@@ -533,10 +679,11 @@ fn interpolation_search(data: i64[:], value: i64) -> i64 {
 
 fn less_i64(a: i64, b: i64) -> bool { a < b }
 fn less_u8(a: u8, b: u8) -> bool { a < b }
+fn less_sort_item(a: SortItem, b: SortItem) -> bool { a.key < b.key }
 
 fn main() {
     var source: i64[>..] = [9, 3, 3, -4, 0, 20, 3, -10];
-    let cases = ["insertion", "cocktail", "comb", "shell", "heap", "quick", "pdq", "stable", "in-place"];
+    let cases = ["insertion", "cocktail", "comb", "shell", "heap", "quick", "pdq", "tim", "stable", "in-place"];
     for case in cases {
         var data = copy(source);
         if case == "insertion" { insertion_sort(data, less_i64); }
@@ -546,6 +693,7 @@ fn main() {
         else if case == "heap" { heap_sort(data, less_i64); }
         else if case == "quick" { quick_sort(data, less_i64); }
         else if case == "pdq" { pdq_sort(data, less_i64); }
+        else if case == "tim" { tim_sort(data, less_i64); }
         else if case == "stable" { stable_merge_sort(data, less_i64); }
         else { in_place_merge_sort(data, less_i64); }
         assert(data == [-10, -4, 0, 3, 3, 3, 9, 20]);
@@ -591,6 +739,15 @@ fn main() {
     pdq_sort(pdq_bytes, less_u8);
     let expected_pdq_bytes: u8[>..] = [0, 0, 1, 1, 2, 2, 3, 3, 255];
     assert(pdq_bytes == expected_pdq_bytes);
+    var stable_items: SortItem[>..] = [];
+    for i in 256 { stable_items.push(SortItem { key: (i * 73 + i / 9) % 17, order: i }); }
+    tim_sort(stable_items, less_sort_item);
+    for i in 1..256 {
+        assert(stable_items[i - 1].key <= stable_items[i].key);
+        if stable_items[i - 1].key == stable_items[i].key {
+            assert(stable_items[i - 1].order < stable_items[i].order);
+        }
+    }
     var sorted: i64[>..] = [-10, -4, 0, 3, 3, 3, 9, 20];
     assert(binary_search(sorted, 3, less_i64) == 3);
     assert(jump_search(sorted, 9, less_i64) == 6);

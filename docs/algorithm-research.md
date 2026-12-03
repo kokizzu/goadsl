@@ -11,7 +11,7 @@ and fit with the original repository.
 |---|---|---|---|
 | Pattern-defeating quicksort (PDQsort) | Strong general-purpose comparison sort with pattern breaking, nearly-sorted detection, duplicate-aware partitioning, and a heapsort fallback. | Implemented in Go and Goose | [Go slices sort source](https://go.dev/src/slices/zsortordered.go) |
 | Disjoint-set union (union-find) | Maintains incremental connected components with path compression and size-based linking; useful for Kruskal and connectivity workloads. | Implemented in Go and Goose | [Boost disjoint sets](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/utility/disjoint_sets.html) |
-| TimSort | Stable, adaptive sort that exploits existing runs; a useful complement to in-place and general-purpose sorts. | Queued | [CPython's implementation notes](https://github.com/python/cpython/blob/main/Objects/listsort.txt) |
+| TimSort | Stable adaptive sort using natural runs, minrun extension, and a balanced merge stack. This implementation omits galloping mode. | Implemented in Go and Goose | [OpenJDK TimSort](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TimSort.java) |
 | Swiss-style open-addressed hash map | Control-byte fingerprints and group scans reduce full-key comparisons; the API needs an explicit hash function for generic keys. | Queued | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables) |
 | B-tree / B+ tree | Ordered map and set with shallow height and cache-friendly nodes; useful for in-memory indexes and range scans. | Queued | [Google's generic Go B-tree](https://github.com/google/btree) |
 | Adaptive radix tree (ART) | Adaptive node widths improve cache behavior while retaining ordered traversal and prefix/range queries. | Queued | [Leis, Kemper, and Neumann, ART](https://db.in.tum.de/~leis/papers/ART.pdf) |
@@ -30,7 +30,6 @@ priority signal.
 These additions are separate from the completed 2014 examples. Implement them
 in both languages when the design fits the existing packages:
 
-- Sorting: stable adaptive TimSort.
 - Ordered maps: AVL or red-black trees and a cache-friendly B-tree/B+ tree.
 - Hash maps: Swiss-style control-byte tables and Robin Hood probing, with an
   explicit generic hash function.
