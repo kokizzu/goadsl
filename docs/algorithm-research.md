@@ -18,7 +18,7 @@ and fit with the original repository.
 | Swiss-inspired control-byte map | 16-slot groups and 7-bit fingerprints filter key comparisons. This Go/Goose implementation uses scalar scans and does not use SIMD. | Implemented in Go and Goose | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables) |
 | B-tree | Multiway ordered map with bounded node occupancy, shallow height, and split/borrow/merge updates. | Implemented in Go and Goose | [Google's generic Go B-tree](https://github.com/google/btree) |
 | B+ tree | Balanced ordered map with values in linked leaves, separator-only internal nodes, range scans, and split/borrow/merge updates. | Implemented in Go and Goose | [Jannink, B+ tree deletion](https://cs.stanford.edu/people/chrismre/cs346/jannink.pdf) |
-| Adaptive radix tree (ART) | Adaptive node widths improve cache behavior while retaining ordered traversal and prefix/range queries. | Queued | [Leis, Kemper, and Neumann, ART](https://db.in.tum.de/~leis/papers/ART.pdf) |
+| Adaptive radix tree (ART) | Path-compressed keys and adaptive Node4/16/48/256 layouts support byte-ordered traversal, prefix queries, and range scans. | Implemented in Go and Goose | [Leis, Kemper, and Neumann, ART](https://db.in.tum.de/~leis/papers/ART.pdf) |
 | Roaring bitmap | Hybrid array/bitmap/run containers make integer-set operations useful across sparse and dense regions. | Queued | [Roaring bitmap paper](https://arxiv.org/abs/1402.6407) |
 | R-tree | Dynamic multidimensional index for non-point objects such as rectangles and geographic bounds. | Queued | [Guttman, R-trees (SIGMOD 1984)](https://doi.org/10.1145/602259.602266) |
 
@@ -35,7 +35,7 @@ These additions are separate from the completed 2014 examples. Implement them
 in both languages when the design fits the existing packages:
 
 - Hash maps: SIMD-accelerated Swiss-style control-byte scans.
-- String indexes: adaptive radix tree and burst/HAT-trie variants.
+- String indexes: burst/HAT-trie variants.
 - Integer sets: Bloom filters and Roaring bitmaps.
 - Spatial indexes: k-d tree and R-tree.
 
