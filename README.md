@@ -19,7 +19,7 @@ implementations.
 | Hash maps | Robin Hood probing and Swiss-inspired scalar 16-slot control groups; supplied hash/equality functions | generic Robin Hood probing and Swiss-inspired scalar 16-slot control groups; supplied hash/equality functions |
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), byte trie, and compressed radix tree with prefix enumeration | generic Adaptive Radix Tree (Node4/16/48/256), byte trie, and compressed radix tree with prefix counts and ordered range scans |
 | Integer sets | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations | generic Bloom filter with optimal sizing and caller-supplied stable hash; 32-bit Roaring bitmap with array/bitmap containers and set operations |
-| Spatial indexes | static balanced k-d tree for finite fixed-dimension points; inclusive range queries and exact nearest neighbor | static balanced k-d tree for finite fixed-dimension points; inclusive range queries and exact nearest neighbor, using flat point-major coordinates and parallel values |
+| Spatial indexes | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; R-tree uses fixed node arrays and supports up to eight dimensions |
 | Graphs | heap-based Dijkstra with path reconstruction; disjoint-set union (union-find) | heap-based Dijkstra over compressed sparse rows; disjoint-set union (union-find) |
 | Optimization | 0/1 and unbounded knapsack with item reconstruction | 0/1 and unbounded knapsack with item reconstruction |
 
@@ -32,6 +32,9 @@ boolean when their index can be rejected without mutating the collection.
 Go Dijkstra and knapsack functions return errors for invalid input; Goose
 Dijkstra returns `false` and Goose knapsack returns `-1` for invalid input or
 an unrepresentable value.
+Spatial range bounds are closed. The Goose k-d tree stores point-major flat
+coordinates with a parallel value slice; the Goose R-tree uses fixed-size node
+arrays for one through eight dimensions.
 
 ## Checks
 
