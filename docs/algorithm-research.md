@@ -13,6 +13,7 @@ and fit with the original repository.
 | Disjoint-set union (union-find) | Maintains incremental connected components with path compression and size-based linking; useful for Kruskal and connectivity workloads. | Implemented in Go and Goose | [Boost disjoint sets](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/utility/disjoint_sets.html) |
 | TimSort | Stable adaptive sort using natural runs, minrun extension, and a balanced merge stack. This implementation omits galloping mode. | Implemented in Go and Goose | [OpenJDK TimSort](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TimSort.java) |
 | AVL tree | Height-balanced ordered map with worst-case logarithmic lookup, insertion, and deletion. | Implemented in Go and Goose | [GNU libavl balancing rule](https://adtinfo.org/libavl.html/AVL-Balancing-Rule.html) |
+| Robin Hood hash map | Open addressing that gives entries with longer probe distances priority, with backward-shift deletion and explicit generic hash/equality functions. | Implemented in Go and Goose | [Celis, Robin Hood Hashing](https://cs.uwaterloo.ca/research/tr/1986/CS-86-14.pdf) |
 | Swiss-style open-addressed hash map | Control-byte fingerprints and group scans reduce full-key comparisons; the API needs an explicit hash function for generic keys. | Queued | [Abseil Swiss Tables design](https://abseil.io/about/design/swisstables) |
 | B-tree / B+ tree | Ordered map and set with shallow height and cache-friendly nodes; useful for in-memory indexes and range scans. | Queued | [Google's generic Go B-tree](https://github.com/google/btree) |
 | Adaptive radix tree (ART) | Adaptive node widths improve cache behavior while retaining ordered traversal and prefix/range queries. | Queued | [Leis, Kemper, and Neumann, ART](https://db.in.tum.de/~leis/papers/ART.pdf) |
@@ -32,7 +33,7 @@ These additions are separate from the completed 2014 examples. Implement them
 in both languages when the design fits the existing packages:
 
 - Ordered maps: red-black trees and a cache-friendly B-tree/B+ tree.
-- Hash maps: Swiss-style control-byte tables and Robin Hood probing, with an
+- Hash maps: Swiss-style control-byte tables, with an
   explicit generic hash function.
 - String indexes: adaptive radix tree and burst/HAT-trie variants.
 - Integer sets: Bloom filters and Roaring bitmaps.
