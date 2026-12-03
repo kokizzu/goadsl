@@ -7,7 +7,7 @@ legacy-apply:
 	node scripts/archive-legacy.mjs apply
 
 go-format:
-	node scripts/format-go.mjs bitmap collections/fenwick.go collections/radix_heap.go hashmap spatial stringindex/aho_corasick.go
+	node scripts/format-go.mjs bitmap collections/fenwick.go collections/radix_heap.go collections/segment_tree.go hashmap spatial stringindex/aho_corasick.go
 
 go-test:
 	node scripts/project.mjs go-test

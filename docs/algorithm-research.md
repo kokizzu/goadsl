@@ -27,6 +27,7 @@ and fit with the original repository.
 | Aho–Corasick | Fixed-set multi-pattern byte search with failure links and output links; reports overlaps, suffix matches, duplicate pattern IDs, and byte offsets in output-sensitive time. Empty patterns are rejected. | Implemented in Go and Goose | [Aho and Corasick, Efficient String Matching](https://doi.org/10.1145/360825.360855) |
 | Monotone radix heap | A generic-value priority queue for nondecreasing `uint64` keys; redistributes XOR-prefix buckets when extracting a new minimum. It fits Dijkstra and other monotone-key workloads; lower-than-last pushes are rejected. | Implemented in Go and Goose | [Ahuja, Mehlhorn, Orlin, and Tarjan, Faster Algorithms for the Shortest Path Problem](https://doi.org/10.1145/77600.77615) |
 | Fenwick tree | Generic point-delta updates and prefix/range aggregates over a commutative group; useful for cumulative frequencies and online sums in O(log n) per update or query. | Implemented in Go and Goose | [Fenwick, A New Data Structure for Cumulative Frequency Tables](https://doi.org/10.1002/spe.4380240306) |
+| Segment tree | Generic monoid tree with point replacement, ordered range folds, and predicate-based left/right boundary searches; supports noncommutative operations in O(log n) per operation. | Implemented in Go and Goose | [AtCoder Library segment tree documentation](https://atcoder.github.io/ac-library/production/document_en/segtree.html), [reference implementation](https://github.com/atcoder/ac-library/blob/master/atcoder/segtree.hpp) |
 
 ## Original feature inventory
 
