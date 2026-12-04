@@ -46,6 +46,48 @@ async function gooseCompiler() {
 const operation = process.argv[2];
 if (operation === 'go-test') {
   run('go', ['test', './...']);
+} else if (operation === 'go-test-treap') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-treap-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestTreapMap', './trees'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-ordered-maps') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-ordered-maps-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestOrderedMapImplementationsAgree$', '-bench=^BenchmarkOrderedMapComparison$', '-benchmem',
+      '-benchtime=500ms', '-count=3', './trees',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-ordered-maps') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-ordered-maps-'));
+  const benchmarks = [
+    'ordered_map_avl_bench.goose',
+    'ordered_map_redblack_bench.goose',
+    'ordered_map_btree_bench.goose',
+    'ordered_map_bplus_bench.goose',
+    'ordered_map_treap_bench.goose',
+  ];
+  try {
+    for (const source of benchmarks) {
+      const name = source.replace('_bench.goose', '');
+      const executable = path.join(temporaryDirectory, name);
+      run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/trees', source)]);
+      run(executable, []);
+    }
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-vet') {
   run('go', ['vet', './...']);
 } else if (operation === 'go-bench-sort') {

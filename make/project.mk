@@ -1,4 +1,4 @@
-.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-gomory-hu go-format-segment-tree-beats go-format-order-statistics go-format-dominator-tree go-format-floyd-warshall go-format-hungarian go-format-astar go-format-cuckoo go-format-cuckoo-filter go-format-xor-filter go-format-hyperloglog go-format-count-min go-format-count-sketch go-format-misra-gries go-format-kll go-format-space-saving go-format-binary-xor-trie go-format-min-max-heap go-format-radix-sort go-format-search go-format-hashmap-bench go-format-rank-select go-format-pairing-heap go-format-fibonacci-heap go-format-van-emde-boas go-format-x-fast-trie go-format-jump-consistent-hash go-format-fm-index go-format-ntt go-format-formal-power-series go-format-linear-recurrence go-format-berlekamp-massey go-format-bitwise-convolution go-format-subset-convolution go-format-polynomial-division go-format-polynomial-multipoint go-format-arborescence go-format-primality go-format-euler-tour-tree go-format-smawk go-format-fischer-heun-rmq go-format-biconnected go-format-dag-shortest-paths go-format-boyer-moore go-format-kmp go-format-manacher go-format-eertree go-format-suffix-tree go-format-convex-hull go-format-closest-pair go-bench-sort goose-bench-sort go-bench-search goose-bench-search go-bench-hashmaps go-version go-test go-vet goose-test goose-test-van-emde-boas goose-test-x-fast-trie go-format-y-fast-trie goose-test-y-fast-trie go-bench-ordered-sets go-format-ordered-sets
+.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-gomory-hu go-format-segment-tree-beats go-format-order-statistics go-format-treap go-test-treap go-bench-ordered-maps goose-bench-ordered-maps go-format-dominator-tree go-format-floyd-warshall go-format-hungarian go-format-astar go-format-cuckoo go-format-cuckoo-filter go-format-xor-filter go-format-hyperloglog go-format-count-min go-format-count-sketch go-format-misra-gries go-format-kll go-format-space-saving go-format-binary-xor-trie go-format-min-max-heap go-format-radix-sort go-format-search go-format-hashmap-bench go-format-rank-select go-format-pairing-heap go-format-fibonacci-heap go-format-van-emde-boas go-format-x-fast-trie go-format-jump-consistent-hash go-format-fm-index go-format-ntt go-format-formal-power-series go-format-linear-recurrence go-format-berlekamp-massey go-format-bitwise-convolution go-format-subset-convolution go-format-polynomial-division go-format-polynomial-multipoint go-format-arborescence go-format-primality go-format-euler-tour-tree go-format-smawk go-format-fischer-heun-rmq go-format-biconnected go-format-dag-shortest-paths go-format-boyer-moore go-format-kmp go-format-manacher go-format-eertree go-format-suffix-tree go-format-convex-hull go-format-closest-pair go-bench-sort goose-bench-sort go-bench-search goose-bench-search go-bench-hashmaps go-version go-test go-vet goose-test goose-test-van-emde-boas goose-test-x-fast-trie goose-test-treap go-format-y-fast-trie goose-test-y-fast-trie go-bench-ordered-sets go-format-ordered-sets
 
 .PHONY: goose-bench-sort goose-bench-search goose-bench-hashmaps
 .PHONY: go-format-boruvka
@@ -10,7 +10,7 @@ legacy-plan:
 legacy-apply:
 	node scripts/archive-legacy.mjs apply
 
-go-format: go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-cuckoo go-format-cuckoo-filter go-format-xor-filter go-format-hyperloglog go-format-count-min go-format-count-sketch go-format-misra-gries go-format-kll go-format-space-saving go-format-binary-xor-trie go-format-min-max-heap go-format-radix-sort go-format-search go-format-hashmap-bench go-format-rank-select go-format-pairing-heap go-format-fibonacci-heap go-format-jump-consistent-hash go-format-fm-index go-format-ntt go-format-formal-power-series go-format-linear-recurrence go-format-berlekamp-massey go-format-bitwise-convolution go-format-subset-convolution go-format-polynomial-division go-format-polynomial-multipoint go-format-polynomial-interpolation go-format-arborescence go-format-primality go-format-euler-tour-tree go-format-smawk go-format-fischer-heun-rmq go-format-biconnected go-format-dag-shortest-paths go-format-boyer-moore go-format-kmp go-format-manacher go-format-eertree go-format-suffix-tree go-format-convex-hull go-format-closest-pair go-format-van-emde-boas go-format-x-fast-trie go-format-y-fast-trie go-format-ordered-sets go-format-boruvka go-format-priority-queues
+go-format: go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-cuckoo go-format-cuckoo-filter go-format-xor-filter go-format-hyperloglog go-format-count-min go-format-count-sketch go-format-misra-gries go-format-kll go-format-space-saving go-format-binary-xor-trie go-format-min-max-heap go-format-radix-sort go-format-search go-format-hashmap-bench go-format-rank-select go-format-pairing-heap go-format-fibonacci-heap go-format-jump-consistent-hash go-format-fm-index go-format-ntt go-format-formal-power-series go-format-linear-recurrence go-format-berlekamp-massey go-format-bitwise-convolution go-format-subset-convolution go-format-polynomial-division go-format-polynomial-multipoint go-format-polynomial-interpolation go-format-arborescence go-format-primality go-format-euler-tour-tree go-format-smawk go-format-fischer-heun-rmq go-format-biconnected go-format-dag-shortest-paths go-format-boyer-moore go-format-kmp go-format-manacher go-format-eertree go-format-suffix-tree go-format-convex-hull go-format-closest-pair go-format-van-emde-boas go-format-x-fast-trie go-format-y-fast-trie go-format-ordered-sets go-format-boruvka go-format-priority-queues go-format-treap
 	node scripts/format-go.mjs bitmap collections/disjoint_sparse_table.go collections/fenwick.go collections/lazy_segment_tree.go collections/persistent_segment_tree.go collections/radix_heap.go collections/segment_tree.go collections/wavelet_matrix.go graph/bellman_ford.go graph/dinic.go graph/eulerian_trail.go graph/hopcroft_karp.go graph/johnson.go graph/kruskal.go graph/lca.go graph/link_cut_tree.go graph/min_cost_max_flow.go graph/offline_dynamic_connectivity.go graph/push_relabel.go graph/rollback_disjoint_set.go graph/strongly_connected_components.go graph/topological_sort.go graph/two_sat.go graph/undirected_low_link.go graph/weighted_edge.go hashmap optimization/li_chao_tree.go spatial stringindex/aho_corasick.go stringindex/suffix_array.go stringindex/suffix_automaton.go
 
 go-format-boruvka:
@@ -45,6 +45,18 @@ go-format-segment-tree-beats:
 
 go-format-order-statistics:
 	node scripts/format-go.mjs trees/avl.go trees/avl_test.go
+
+go-format-treap:
+	node scripts/format-go.mjs trees/treap.go trees/treap_test.go trees/ordered_map_bench_test.go
+
+go-test-treap:
+	node scripts/project.mjs go-test-treap
+
+go-bench-ordered-maps:
+	node scripts/project.mjs go-bench-ordered-maps
+
+goose-bench-ordered-maps:
+	node scripts/project.mjs goose-bench-ordered-maps
 
 go-format-dominator-tree:
 	node scripts/format-go.mjs graph/dominator.go graph/dominator_test.go
@@ -235,6 +247,9 @@ goose-test-x-fast-trie:
 
 goose-test-y-fast-trie:
 	node scripts/project.mjs goose-run goose/collections/y_fast_trie.goose
+
+goose-test-treap:
+	node scripts/project.mjs goose-run goose/trees/treap.goose
 
 go-format-y-fast-trie:
 	node scripts/format-go.mjs collections/y_fast_trie.go collections/y_fast_trie_test.go
