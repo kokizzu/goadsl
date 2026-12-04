@@ -1,4 +1,4 @@
-.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-gomory-hu go-format-segment-tree-beats go-format-order-statistics go-format-dominator-tree go-format-floyd-warshall go-format-hungarian go-format-astar go-format-cuckoo go-test go-vet goose-test
+.PHONY: legacy-plan legacy-apply go-format go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-gomory-hu go-format-segment-tree-beats go-format-order-statistics go-format-dominator-tree go-format-floyd-warshall go-format-hungarian go-format-astar go-format-cuckoo go-format-cuckoo-filter go-test go-vet goose-test
 
 legacy-plan:
 	node scripts/archive-legacy.mjs plan
@@ -6,7 +6,7 @@ legacy-plan:
 legacy-apply:
 	node scripts/archive-legacy.mjs apply
 
-go-format: go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-cuckoo
+go-format: go-format-heavy-light go-format-centroid-nearest go-format-stoer-wagner go-format-edmonds-matching go-format-implicit-treap go-format-cuckoo go-format-cuckoo-filter
 	node scripts/format-go.mjs bitmap collections/disjoint_sparse_table.go collections/fenwick.go collections/lazy_segment_tree.go collections/persistent_segment_tree.go collections/radix_heap.go collections/segment_tree.go collections/wavelet_matrix.go graph/bellman_ford.go graph/dinic.go graph/eulerian_trail.go graph/hopcroft_karp.go graph/johnson.go graph/kruskal.go graph/lca.go graph/link_cut_tree.go graph/min_cost_max_flow.go graph/offline_dynamic_connectivity.go graph/push_relabel.go graph/rollback_disjoint_set.go graph/strongly_connected_components.go graph/topological_sort.go graph/two_sat.go graph/undirected_low_link.go graph/weighted_edge.go hashmap optimization/li_chao_tree.go spatial stringindex/aho_corasick.go stringindex/suffix_array.go stringindex/suffix_automaton.go
 
 go-format-heavy-light:
@@ -47,6 +47,9 @@ go-format-astar:
 
 go-format-cuckoo:
 	node scripts/format-go.mjs hashmap/cuckoo.go hashmap/cuckoo_test.go
+
+go-format-cuckoo-filter:
+	node scripts/format-go.mjs bitmap/cuckoo_filter.go bitmap/cuckoo_filter_test.go
 
 go-test:
 	node scripts/project.mjs go-test
