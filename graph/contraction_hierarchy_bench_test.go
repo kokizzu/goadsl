@@ -38,6 +38,10 @@ func BenchmarkContractionHierarchyComparison(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	bidirectional, err := NewBidirectionalGraph(vertexCount, edges)
+	if err != nil {
+		b.Fatal(err)
+	}
 	queries := make([][2]int, 128)
 	for query := range queries {
 		source := query * 37 % vertexCount
@@ -48,6 +52,10 @@ func BenchmarkContractionHierarchyComparison(b *testing.B) {
 		got, ok := index.Distance(pair[0], pair[1])
 		if !ok || got != want {
 			b.Fatalf("query %d: hierarchy distance = %d, %t; want %d", query, got, ok, want)
+		}
+		got, ok = bidirectional.Distance(pair[0], pair[1])
+		if !ok || got != want {
+			b.Fatalf("query %d: bidirectional distance = %d, %t; want %d", query, got, ok, want)
 		}
 	}
 
@@ -60,6 +68,13 @@ func BenchmarkContractionHierarchyComparison(b *testing.B) {
 			distance, ok := index.Distance(source, target)
 			if !ok {
 				panic("hierarchy lost a reachable grid route")
+			}
+			return distance
+		}},
+		{name: "Bidirectional_Dijkstra", run: func(query int) int64 {
+			distance, ok := bidirectional.Distance(queries[query][0], queries[query][1])
+			if !ok {
+				panic("bidirectional search lost a reachable grid route")
 			}
 			return distance
 		}},

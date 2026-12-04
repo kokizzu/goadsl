@@ -29,7 +29,7 @@ implementations.
 | Quantile sketches | generic mergeable KLL with randomized compaction, observed-item quantiles, and rank queries | mergeable KLL with randomized compaction, observed-item quantiles, and rank queries |
 | Spatial indexes and geometry | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer Andrew monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9 | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9; R-tree uses fixed node arrays and supports up to eight dimensions |
 | Graphs | heap-based Dijkstra with path reconstruction; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths with negative-edge support; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
-| Repeated point-to-point routes | Contraction Hierarchy with bounded witness searches, upward bidirectional queries, and shortcut path expansion | Same exact Contraction Hierarchy construction and query API |
+| Repeated point-to-point routes | Bidirectional Dijkstra with a prebuilt reverse adjacency list and path reconstruction; Contraction Hierarchy with bounded witness searches, upward queries, and shortcut path expansion | Same bidirectional Dijkstra and exact Contraction Hierarchy APIs |
 | Minimum spanning forests | Kruskal, Borůvka, and indexed-heap Prim algorithms for undirected weighted graphs, including disconnected inputs | Same Kruskal, Borůvka, and indexed-heap Prim minimum spanning forest algorithms |
 | Dynamic forests | Euler-tour tree with edge-ID link/cut, connectivity, and component-size queries in expected O(log V) per operation | Same randomized implicit-treap Euler-tour representation and operations |
 | Rooted directed spanning trees | Chu–Liu/Edmonds minimum arborescence with negative and parallel edge support; returns parent vertices and selected input edge indexes | Chu–Liu/Edmonds with signed 128-bit reduced costs; returns `false` for invalid, unreachable, or overflowing inputs |
@@ -576,30 +576,33 @@ toolchains; they are not a general ranking of Go and Goose.
 
 ### Point-to-point shortest paths
 
-Early-stop Dijkstra and Contraction Hierarchy queries use the same deterministic weighted
-24×24 undirected grid (576 vertices, 2,208 directed arcs) and 128 fixed
-source/target pairs. Hierarchy construction and input setup are outside the
-timed region; every pair is checked against direct Dijkstra before timing. The
-Dijkstra baseline stops when the target is settled. Values are
-medians `[minimum–maximum]` from three 200 ms samples in ns/query. Go also
+Early-stop Dijkstra, bidirectional Dijkstra, and Contraction Hierarchy queries
+use the same deterministic weighted 24×24 undirected grid (576 vertices,
+2,208 directed arcs) and 128 fixed source/target pairs. Graph setup and index
+construction are outside the timed region; every pair is checked against
+direct Dijkstra before timing. The Dijkstra baseline stops when the target is
+settled. Values are medians `[minimum–maximum]` from three 200 ms samples in
+ns/query. Go also
 reports allocations. The Goose runner uses the same graph, query sequence, and
-three-sample duration. Run with `make go-bench-contraction-hierarchy` and
-`make goose-bench-contraction-hierarchy`.
+three-sample duration. Run with `make go-bench-bidirectional-dijkstra` and
+`make goose-bench-bidirectional-dijkstra`.
 
 | Algorithm | Go median ns/query [min–max] | Go B/op | Go allocs/op | Goose median ns/query [min–max] |
 |---|---:|---:|---:|---:|
-| Early-stop Dijkstra | 89,097 [83,399–93,292] | 7,573 | 8 | 30,498 [29,488–31,255] |
-| Contraction Hierarchy | 122,548 [87,716–123,705] | 14,600 | 15 | 35,040 [34,758–40,299] |
+| Early-stop Dijkstra | 46,390 [44,707–47,549] | 7,572 | 8 | 30,603 [30,030–31,162] |
+| Bidirectional Dijkstra | 42,054 [41,283–42,610] | 13,739 | 15 | 27,639 [26,383–30,137] |
+| Contraction Hierarchy | 64,231 [63,367–64,382] | 14,600 | 15 | 38,398 [36,770–42,638] |
 
-On this small grid, hierarchy queries are slower than direct Dijkstra. These
-measurements do not demonstrate a speedup; Contraction Hierarchies are intended
-for repeated routes on suitable road networks, where preprocessing can remove
-large portions of each query. The check-in keeps the benchmark result explicit
-rather than implying a gain from this workload.
+On this small grid, bidirectional Dijkstra is around 9–10% faster than
+early-stop Dijkstra in both languages. Contraction Hierarchy queries are slower
+here; they are intended for repeated routes on suitable road networks, where
+preprocessing can remove larger portions of each query. These results describe
+this workload and do not guarantee the same ordering on other graphs.
 
 | Algorithm | Preprocessing and query time | Auxiliary space |
 |---|---|---|
-| Dijkstra | O((V + E) log E) per point-to-point query with a lazy binary heap | O(V) query state |
+| Early-stop Dijkstra | O((V + E) log E) per point-to-point query with a lazy binary heap | O(V) query state |
+| Bidirectional Dijkstra | O((V + E) log E) worst case per query; often scans fewer vertices; reverse adjacency is built in O(V + E) | O(V + E) for forward/reverse adjacency and O(V) query state |
 | Contraction Hierarchy | Output-sensitive witness-search preprocessing is O(V² (V + E + S) log(V + E + S)); one query is O((V + E + S) log(V + E + S)), where S is the number of shortcuts | O(V + E + S) for the index and O(V) query state |
 
 The hierarchy bound is a coarse output-sensitive worst-case bound, not a

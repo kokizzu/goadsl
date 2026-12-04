@@ -46,6 +46,26 @@ async function gooseCompiler() {
 const operation = process.argv[2];
 if (operation === 'go-test') {
   run('go', ['test', './...']);
+} else if (operation === 'go-test-bidirectional-dijkstra') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-bidirectional-dijkstra-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestBidirectionalDijkstra', './graph'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-bidirectional-dijkstra') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-bidirectional-dijkstra-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestBidirectionalDijkstra', '-bench=^BenchmarkContractionHierarchyComparison$', '-benchmem',
+      '-benchtime=200ms', '-count=3', './graph',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-test-treap') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-treap-go-cache-'));
   try {
@@ -138,7 +158,7 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
-} else if (operation === 'goose-bench-contraction-hierarchy') {
+} else if (operation === 'goose-bench-contraction-hierarchy' || operation === 'goose-bench-bidirectional-dijkstra') {
   const compiler = await gooseCompiler();
   run(compiler, ['version']);
   run(compiler, ['toolchain']);
@@ -325,5 +345,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: see Makefile targets, including Go and Goose contraction-hierarchy and suffix-array checks and benchmarks');
+  throw new Error('Usage: see Makefile targets, including Go and Goose bidirectional-Dijkstra, contraction-hierarchy, and suffix-array checks and benchmarks');
 }

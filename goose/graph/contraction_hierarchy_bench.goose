@@ -1,6 +1,7 @@
 import std;
 import os;
 import .contraction_hierarchy;
+import .bidirectional_dijkstra;
 
 const CH_BENCH_SIDE: i64 = 24;
 const CH_BENCH_SAMPLE_NS: i64 = 200000000;
@@ -161,6 +162,30 @@ fn ch_bench_measure_dijkstra(adjacency: CHBenchAdjacency&, vertex_count: i64, so
     return samples;
 }
 
+fn ch_bench_measure_bidirectional(graph: BidirectionalGraph&, sources: i64[:], targets: i64[:], expected: i64[:]) -> i64[3] {
+    var samples: i64[3] = [0, 0, 0];
+    for sample in 3 {
+        var elapsed: i64 = 0;
+        var operations: i64 = 0;
+        var checksum: i64 = 0;
+        var expected_checksum: i64 = 0;
+        while elapsed < CH_BENCH_SAMPLE_NS {
+            let query = operations % sources.len;
+            var distance: i64 = -1;
+            let start = clock_ns();
+            let ok = bidirectional_dijkstra_distance(graph, sources[query], targets[query], distance);
+            elapsed += clock_ns() - start;
+            assert(ok);
+            checksum += distance;
+            expected_checksum += expected[query];
+            operations += 1;
+        }
+        assert(checksum == expected_checksum);
+        samples[sample] = elapsed / operations;
+    }
+    return samples;
+}
+
 fn ch_bench_append_text(out: u8[>..]&, text: u8[:]) {
     for index in text.len { out.push(text[index]); }
 }
@@ -185,6 +210,10 @@ fn main() {
     let edges = ch_bench_input();
     var index = ContractionHierarchy {};
     assert(contraction_hierarchy_init(index, vertex_count, edges));
+    var bidirectional_edges: BDInputEdge[>..] = [];
+    for edge in edges { bidirectional_edges.push(BDInputEdge { from: edge.from, to: edge.to, weight: edge.weight }); }
+    var bidirectional = BidirectionalGraph {};
+    assert(bidirectional_graph_init(bidirectional, vertex_count, bidirectional_edges));
     var adjacency = CHBenchAdjacency {};
     ch_bench_adjacency(adjacency, vertex_count, edges);
     var sources: i64[>..] = [];
@@ -198,12 +227,15 @@ fn main() {
         let want = ch_bench_dijkstra(adjacency, vertex_count, source, target);
         var got: i64 = -1;
         assert(contraction_hierarchy_distance(index, source, target, got) && got == want);
+        assert(bidirectional_dijkstra_distance(bidirectional, source, target, got) && got == want);
         expected.push(want);
     }
 
     let hierarchy_samples = ch_bench_measure_hierarchy(index, sources, targets, expected);
+    let bidirectional_samples = ch_bench_measure_bidirectional(bidirectional, sources, targets, expected);
     let dijkstra_samples = ch_bench_measure_dijkstra(adjacency, vertex_count, sources, targets, expected);
     print("language\talgorithm\tmedian_ns_op\tmin_ns_op\tmax_ns_op");
     ch_bench_emit_row("Contraction hierarchy N=576", hierarchy_samples);
+    ch_bench_emit_row("Bidirectional Dijkstra N=576", bidirectional_samples);
     ch_bench_emit_row("Dijkstra N=576", dijkstra_samples);
 }

@@ -5,6 +5,22 @@
 .PHONY: go-bench-mst goose-bench-mst
 .PHONY: go-format-suffix-array go-test-suffix-array go-bench-suffix-array goose-test-suffix-array goose-bench-suffix-array
 .PHONY: go-format-contraction-hierarchy go-test-contraction-hierarchy go-bench-contraction-hierarchy goose-test-contraction-hierarchy goose-bench-contraction-hierarchy
+.PHONY: go-format-bidirectional-dijkstra go-test-bidirectional-dijkstra go-bench-bidirectional-dijkstra goose-test-bidirectional-dijkstra goose-bench-bidirectional-dijkstra
+
+go-format-bidirectional-dijkstra:
+	node scripts/format-go.mjs graph/bidirectional_dijkstra.go graph/bidirectional_dijkstra_test.go graph/contraction_hierarchy_bench_test.go
+
+go-test-bidirectional-dijkstra:
+	node scripts/project.mjs go-test-bidirectional-dijkstra
+
+go-bench-bidirectional-dijkstra:
+	node scripts/project.mjs go-bench-bidirectional-dijkstra
+
+goose-test-bidirectional-dijkstra:
+	node scripts/project.mjs goose-run goose/graph/bidirectional_dijkstra.goose
+
+goose-bench-bidirectional-dijkstra:
+	node scripts/project.mjs goose-bench-bidirectional-dijkstra
 
 go-format-contraction-hierarchy:
 	node scripts/format-go.mjs graph/contraction_hierarchy.go graph/contraction_hierarchy_test.go graph/contraction_hierarchy_bench_test.go
