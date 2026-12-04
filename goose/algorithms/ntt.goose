@@ -537,6 +537,110 @@ fn polynomial998244353_evaluate_many(coefficients: u32[:], points: u32[:], outpu
     return polynomial998244353_evaluate_tree(tree, polynomial.len, points, 1, 0, tree.base, 0, output);
 }
 
+fn polynomial998244353_interpolate(points: u32[:], values: u32[:], output: u32[>..]&) -> bool {
+    output = [];
+    if points.len != values.len || points.len > 1048576 { return false; }
+    if points.len == 0 { return true; }
+
+    var tree = PolynomialProductTree998244353 {};
+    if !polynomial998244353_product_tree_init(tree, points) { return false; }
+    var root: u32[>..] = [];
+    for index in tree.lengths[1] { root.push(tree.coefficients[tree.offsets[1] + index]); }
+    var derivative: u32[>..] = [];
+    ntt998244353_series_derivative(root, derivative);
+    polynomial998244353_workspace_init(tree, derivative);
+    var derivative_values: u32[>..] = [];
+    for _ in points.len { derivative_values.push(0); }
+    if !polynomial998244353_evaluate_tree(tree, derivative.len, points, 1, 0, tree.base, 0, derivative_values) { return false; }
+
+    // Batch-invert P'(x_i), rejecting repeated points with a zero denominator.
+    var prefix_products: u32[>..] = [];
+    var product: u32 = 1;
+    for index in points.len {
+        let denominator = derivative_values[index];
+        if denominator == 0 { return false; }
+        prefix_products.push(product);
+        product = ntt998244353_multiply(product, denominator);
+    }
+    var inverse_product = ntt998244353_power(product, NTT998244353_MOD - 2) as! u32;
+    var weights: u32[>..] = [];
+    for _ in points.len { weights.push(0); }
+    for index in points.len {
+        let reverse_index = points.len - 1 - index;
+        let inverse_derivative = ntt998244353_multiply(inverse_product, prefix_products[reverse_index]);
+        inverse_product = ntt998244353_multiply(inverse_product, derivative_values[reverse_index]);
+        weights[reverse_index] = ntt998244353_multiply((values[reverse_index] % NTT998244353_MOD) as! u32, inverse_derivative);
+    }
+
+    // Store one partial polynomial per tree node in a flat coefficient buffer.
+    // Capacity at each node equals its product-tree degree (the point count).
+    let node_count = tree.base * 2;
+    var interpolation_offsets: i64[>..] = [];
+    var interpolation_lengths: i64[>..] = [];
+    var total_capacity: i64 = 0;
+    for node in node_count {
+        interpolation_offsets.push(total_capacity);
+        interpolation_lengths.push(0);
+        if node > 0 { total_capacity += tree.lengths[node] - 1; }
+    }
+    var interpolation_coefficients: u32[>..] = [];
+    for _ in total_capacity { interpolation_coefficients.push(0); }
+    for index in points.len {
+        let node = tree.base + index;
+        if weights[index] != 0 {
+            interpolation_lengths[node] = 1;
+            interpolation_coefficients[interpolation_offsets[node]] = weights[index];
+        }
+    }
+
+    var node = tree.base - 1;
+    while node > 0 {
+        let left_node = node * 2;
+        let right_node = left_node + 1;
+        let left_count = tree.lengths[left_node] - 1;
+        let right_count = tree.lengths[right_node] - 1;
+        let destination = interpolation_offsets[node];
+        if left_count == 0 {
+            let source = interpolation_offsets[right_node];
+            let source_length = interpolation_lengths[right_node];
+            for index in source_length { interpolation_coefficients[destination + index] = interpolation_coefficients[source + index]; }
+            interpolation_lengths[node] = source_length;
+        } else if right_count == 0 {
+            let source = interpolation_offsets[left_node];
+            let source_length = interpolation_lengths[left_node];
+            for index in source_length { interpolation_coefficients[destination + index] = interpolation_coefficients[source + index]; }
+            interpolation_lengths[node] = source_length;
+        } else {
+            var left_interpolant: u32[>..] = [];
+            var right_interpolant: u32[>..] = [];
+            for index in interpolation_lengths[left_node] { left_interpolant.push(interpolation_coefficients[interpolation_offsets[left_node] + index]); }
+            for index in interpolation_lengths[right_node] { right_interpolant.push(interpolation_coefficients[interpolation_offsets[right_node] + index]); }
+            var left_product: u32[>..] = [];
+            var right_product: u32[>..] = [];
+            for index in tree.lengths[left_node] { left_product.push(tree.coefficients[tree.offsets[left_node] + index]); }
+            for index in tree.lengths[right_node] { right_product.push(tree.coefficients[tree.offsets[right_node] + index]); }
+            var left_term: u32[>..] = [];
+            var right_term: u32[>..] = [];
+            if left_interpolant.len > 0 && !ntt998244353_convolution(left_interpolant, right_product, left_term) { return false; }
+            if right_interpolant.len > 0 && !ntt998244353_convolution(right_interpolant, left_product, right_term) { return false; }
+            var combined_length = left_term.len;
+            if combined_length < right_term.len { combined_length = right_term.len; }
+            if combined_length > left_count + right_count { return false; }
+            for index in combined_length {
+                var coefficient: u32 = 0;
+                if index < left_term.len { coefficient = left_term[index]; }
+                if index < right_term.len { coefficient = bitwise998244353_add(coefficient, right_term[index]); }
+                interpolation_coefficients[destination + index] = coefficient;
+            }
+            while combined_length > 0 && interpolation_coefficients[destination + combined_length - 1] == 0 { combined_length -= 1; }
+            interpolation_lengths[node] = combined_length;
+        }
+        node -= 1;
+    }
+    for index in interpolation_lengths[1] { output.push(interpolation_coefficients[interpolation_offsets[1] + index]); }
+    return true;
+}
+
 fn ntt998244353_series_derivative(coefficients: u32[:], output: u32[>..]&) {
     output = [];
     if coefficients.len < 2 { return; }
@@ -1202,6 +1306,46 @@ fn main() {
         }
     }
 
+    let interpolation_points: u32[>..] = [0, 1, 2];
+    let interpolation_values: u32[>..] = [1, 6, 17];
+    let interpolation_expected: u32[>..] = [1, 2, 3];
+    var interpolation_coefficients: u32[>..] = [];
+    assert(polynomial998244353_interpolate(interpolation_points, interpolation_values, interpolation_coefficients));
+    assert(interpolation_coefficients.len == interpolation_expected.len);
+    for index in interpolation_expected.len { assert(interpolation_coefficients[index] == interpolation_expected[index]); }
+    let single_interpolation_point: u32[>..] = [0];
+    let single_interpolation_value: u32[>..] = [5];
+    assert(polynomial998244353_interpolate(single_interpolation_point, single_interpolation_value, interpolation_coefficients));
+    assert(interpolation_coefficients.len == 1 && interpolation_coefficients[0] == 5);
+    let zero_interpolation_values: u32[>..] = [0, 0];
+    let zero_interpolation_points: u32[>..] = [2, 3];
+    assert(polynomial998244353_interpolate(zero_interpolation_points, zero_interpolation_values, interpolation_coefficients));
+    assert(interpolation_coefficients.len == 0);
+    let empty_interpolation: u32[>..] = [];
+    assert(polynomial998244353_interpolate(empty_interpolation, empty_interpolation, interpolation_coefficients));
+    assert(interpolation_coefficients.len == 0);
+    let mismatched_interpolation_values: u32[>..] = [1];
+    assert(!polynomial998244353_interpolate(interpolation_points, mismatched_interpolation_values, interpolation_coefficients));
+    let duplicate_interpolation_points: u32[>..] = [3, 998244356];
+    let duplicate_interpolation_values: u32[>..] = [1, 2];
+    assert(!polynomial998244353_interpolate(duplicate_interpolation_points, duplicate_interpolation_values, interpolation_coefficients));
+    var interpolation_state: u64 = 20261215;
+    for trial in 250 {
+        let point_count = (ntt998244353_test_random(interpolation_state) % 65) as! i64;
+        let coefficient_count: i64 = if point_count == 0 { 0 } else { (ntt998244353_test_random(interpolation_state) % ((point_count + 1) as! u64)) as! i64 };
+        var random_interpolation_points: u32[>..] = [];
+        var random_interpolation_polynomial: u32[>..] = [];
+        for index in point_count { random_interpolation_points.push((index * 7 + trial * 13) as! u32); }
+        for _ in coefficient_count { random_interpolation_polynomial.push(ntt998244353_test_random(interpolation_state) as! u32); }
+        var random_interpolation_values: u32[>..] = [];
+        for index in point_count { random_interpolation_values.push(polynomial998244353_horner(random_interpolation_polynomial, random_interpolation_points[index])); }
+        assert(polynomial998244353_interpolate(random_interpolation_points, random_interpolation_values, interpolation_coefficients));
+        var normalized_interpolation_polynomial: u32[>..] = [];
+        polynomial998244353_trim(random_interpolation_polynomial, normalized_interpolation_polynomial);
+        assert(interpolation_coefficients.len == normalized_interpolation_polynomial.len);
+        for index in interpolation_coefficients.len { assert(interpolation_coefficients[index] == normalized_interpolation_polynomial[index]); }
+    }
+
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
     ntt998244353_check(edge_left, edge_right);
@@ -1227,5 +1371,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT, bitwise/subset convolution, polynomial division/multipoint evaluation, formal power series, and recurrence checks: ok");
+    print("Goose NTT, bitwise/subset convolution, polynomial division/multipoint evaluation/interpolation, formal power series, and recurrence checks: ok");
 }
