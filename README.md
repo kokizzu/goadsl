@@ -209,8 +209,76 @@ Worst-case operation cost and auxiliary storage for the same sorting category:
 | Pattern-defeating quicksort | O(n log n) | O(log n) stack | No |
 | TimSort run merge | O(n log n) | O(n) | Yes |
 | Stable merge sort | O(n log n) | O(n) | Yes |
-| Stable in-place merge sort | O(n log² n) | O(1) | Yes |
+| Stable in-place merge sort | O(n log n) comparisons; O(n log² n) element movements | O(log n) recursion stack; no temporary merge buffer | Yes |
 | Signed 64-bit LSD radix | O(p(n + 256)), p ≤ 8 | O(n + 256) | Yes |
+
+For merging two sorted runs, the current implementation keeps its stable
+binary-partition-and-rotation merge and uses insertion merging for short runs.
+Go's standard stable sort uses SymMerge, whose documented bounds are
+O(m log(n/m + 1)) comparisons and O((m+n) log m) swaps for run sizes m ≤ n
+([Go source](https://go.dev/src/sort/zsortinterface.go)). More complex stable
+in-place algorithms can achieve O(m+n) assignments, O(m log(n/m + 1))
+comparisons, and O(1) extra space ([Symvonis, *Optimal Stable Merging*](https://academic.oup.com/comjnl/article-abstract/38/8/681/335248)).
+The hybrid keeps the rotation merge for large runs and switches to insertion
+merging for runs of at most 32 elements. That threshold led the Go and Goose
+hybrid variants across their measured workloads. The million-element Go random
+cases favored larger cutoffs, so the threshold is an aggregate choice rather
+than a claim that 32 wins every workload.
+
+#### In-place merge measurements
+
+Each method sorts the same deterministic input for its workload. Input creation,
+record initialization, and restoring the input between operations are outside
+the timed region. Go timings use three benchmark repetitions and report medians;
+Goose timings are medians of three timed samples. All times below are ns/op.
+
+The Go sweep covered all seven distributions and four element widths (int64 and
+32-, 64-, and 128-byte records) at N=16, 32, 128, 1,024, 10,000, and 100,000.
+At N=1,000,000 it covered random inputs in all four widths. Goose covered all
+seven sizes and all seven distributions with int64 elements. Pure insertion was
+measured only through N=128 because it becomes quadratic at larger sizes.
+
+Go on this machine (Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X):
+
+| Algorithm | Random N=10,000 | Random N=100,000 | Random N=1,000,000 |
+|---|---:|---:|---:|
+| Original rotation merge | 3,480,375 | 44,271,552 | 547,678,845 |
+| Hybrid threshold 32 | 1,948,074 | 29,678,176 | 351,261,600 |
+| Hybrid threshold 128 | 1,690,628 | 23,287,533 | 335,445,801 |
+| Hybrid threshold 256 | 1,792,157 | 25,677,898 | 325,345,777 |
+| Buffered stable merge sort | 1,495,846 | 16,225,141 | 280,001,975 |
+| `slices.SortStableFunc` | 2,687,626 | 34,887,028 | 538,015,922 |
+
+Goose on the same host (Goose v2026.4, GCC 13.3.0):
+
+| Algorithm | Random N=10,000 | Random N=100,000 | Random N=1,000,000 |
+|---|---:|---:|---:|
+| Original rotation merge | 1,387,999 | 18,944,155 | 272,874,872 |
+| Hybrid threshold 32 | 835,001 | 11,911,524 | 169,223,116 |
+| Hybrid threshold 128 | 744,528 | 10,986,309 | 155,112,893 |
+| Buffered stable merge sort | 483,044 | 6,313,436 | 128,503,801 |
+
+Across the 168 Go workloads through N=100,000, threshold 32 had the best hybrid
+geometric-mean speedup over the original rotation merge (1.343×). Across the 49
+Goose size/distribution pairs, threshold 32 also led the hybrids (1.381×; the
+64-element cutoff was nearly tied at 1.379×). In the four Go million-element
+random workloads, threshold 256 led the hybrid cutoffs at 1.520×. Those larger
+inputs show where a higher threshold can help, while the broader distribution
+results support 32 as the default.
+
+The Go implementation remains allocation-free: at N=10,000, both the original
+rotation merge and threshold-32 hybrid reported 0 B/op and 0 allocs/op. The
+buffered merge sort used 81,920 B/op and one allocation; `slices.SortStableFunc`
+reported zero allocations. Goose does not expose comparable B/op or allocs/op
+metrics through this harness.
+
+Pure insertion on random N=128 input measured 5,012 ns/op in Go and 2,246 ns/op
+in Goose. It is included as a small-input reference, not ranked against the
+larger-workload hybrids.
+
+Environment and benchmark commands: Go 1.26.4; Goose v2026.4 with GCC 13.3.0;
+Linux/amd64; AMD Ryzen 9 5950X. Run `make go-bench-in-place-merge-sort` and
+`make goose-bench-in-place-merge-sort` for the full matrices.
 
 ### Selection
 

@@ -576,14 +576,40 @@ fn reverse_range<T>(data: T[>..]&, start: i64, end: i64) {
     }
 }
 
+const IN_PLACE_MERGE_THRESHOLD: i64 = 32;
+
 fn rotate_range<T>(data: T[>..]&, first: i64, middle: i64, last: i64) {
     reverse_range(data, first, middle);
     reverse_range(data, middle, last);
     reverse_range(data, first, last);
 }
 
-recursive fn inplace_merge<T, F: fn(T, T) -> bool>(data: T[>..]&, first: i64, middle: i64, last: i64) {
+fn insertion_merge<T, F: fn(T, T) -> bool>(data: T[>..]&, first: i64, middle: i64, last: i64) {
+	var i = first;
+	var j = middle;
+	while i < j && j < last {
+		if !F(data[j], data[i]) {
+			i += 1;
+			continue;
+		}
+		let value = copy(data[j]);
+		var move_from = j;
+		while move_from > i {
+			data[move_from] .= data[move_from - 1];
+			move_from -= 1;
+		}
+		data[i] .= value;
+		i += 1;
+		j += 1;
+	}
+}
+
+recursive fn inplace_merge<T, F: fn(T, T) -> bool>(data: T[>..]&, first: i64, middle: i64, last: i64, threshold: i64) {
     if first == middle || middle == last || !F(data[middle], data[middle - 1]) { return; }
+    if threshold > 0 && last - first <= threshold {
+        insertion_merge(data, first, middle, last, F);
+        return;
+    }
     if last - first == 2 {
         swap(data[first], data[middle]);
         return;
@@ -599,22 +625,26 @@ recursive fn inplace_merge<T, F: fn(T, T) -> bool>(data: T[>..]&, first: i64, mi
     }
     let new_middle = first_cut + second_cut - middle;
     rotate_range(data, first_cut, middle, second_cut);
-    inplace_merge(data, first, first_cut, new_middle, F);
-    inplace_merge(data, new_middle, second_cut, last, F);
+    inplace_merge(data, first, first_cut, new_middle, threshold, F);
+    inplace_merge(data, new_middle, second_cut, last, threshold, F);
 }
 
-fn in_place_merge_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
+fn in_place_merge_sort_with_threshold<T, F: fn(T, T) -> bool>(data: T[>..]&, threshold: i64) {
     var width = 1;
     while width < data.len {
         var start = 0;
         while start + width < data.len {
             let middle = start + width;
             let end = if start + width * 2 < data.len { start + width * 2 } else { data.len };
-            inplace_merge(data, start, middle, end, F);
+            inplace_merge(data, start, middle, end, threshold, F);
             start += width * 2;
         }
         width *= 2;
     }
+}
+
+fn in_place_merge_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
+	in_place_merge_sort_with_threshold(data, IN_PLACE_MERGE_THRESHOLD, F);
 }
 
 fn stable_merge_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {

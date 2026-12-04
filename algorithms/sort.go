@@ -244,16 +244,23 @@ func StableMergeSort[T any](data []T, less Less[T]) {
 	}
 }
 
-// InPlaceMergeSort is a stable, iterative merge sort that uses O(1) auxiliary
-// storage. Its rotation-based merge takes O(n log² n) comparisons in the
-// general case; use StableMergeSort when the extra O(n) buffer is acceptable.
+const inPlaceMergeSortThreshold = 32
+
+// InPlaceMergeSort is a stable, allocation-free merge sort. Small merges use
+// overlapping copies; larger merges use recursive rotations. It makes O(n log n)
+// worst-case comparisons and O(n log² n) element movements, with O(log n) stack
+// space for recursive merging and no temporary merge buffer.
 func InPlaceMergeSort[T any](data []T, less Less[T]) {
+	inPlaceMergeSortWithThreshold(data, less, inPlaceMergeSortThreshold)
+}
+
+func inPlaceMergeSortWithThreshold[T any](data []T, less Less[T], threshold int) {
 	n := len(data)
 	for width := 1; width < n; {
 		for lo := 0; lo+width < n; lo += 2 * width {
 			mid := lo + width
 			hi := min(lo+2*width, n)
-			inPlaceMerge(data, lo, mid, hi, less)
+			inPlaceMerge(data, lo, mid, hi, threshold, less)
 		}
 		if width > n/2 {
 			break
@@ -629,8 +636,12 @@ func mergeInto[T any](dst, left, right []T, less Less[T]) {
 	}
 }
 
-func inPlaceMerge[T any](data []T, first, middle, last int, less Less[T]) {
+func inPlaceMerge[T any](data []T, first, middle, last, threshold int, less Less[T]) {
 	if first == middle || middle == last || !less(data[middle], data[middle-1]) {
+		return
+	}
+	if threshold > 0 && last-first <= threshold {
+		insertionMerge(data, first, middle, last, less)
 		return
 	}
 	if last-first == 2 {
@@ -648,8 +659,26 @@ func inPlaceMerge[T any](data []T, first, middle, last int, less Less[T]) {
 	}
 	newMiddle := firstCut + (secondCut - middle)
 	rotate(data, firstCut, middle, secondCut)
-	inPlaceMerge(data, first, firstCut, newMiddle, less)
-	inPlaceMerge(data, newMiddle, secondCut, last, less)
+	inPlaceMerge(data, first, firstCut, newMiddle, threshold, less)
+	inPlaceMerge(data, newMiddle, secondCut, last, threshold, less)
+}
+
+func insertionMerge[T any](data []T, first, middle, last int, less Less[T]) {
+	i, j := first, middle
+
+	for i < j && j < last {
+		if !less(data[j], data[i]) {
+			i++
+			continue
+		}
+
+		v := data[j]
+		copy(data[i+1:j+1], data[i:j])
+		data[i] = v
+
+		i++
+		j++
+	}
 }
 
 func lowerBound[T any](data []T, lo, hi int, value T, less Less[T]) int {
