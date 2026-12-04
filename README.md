@@ -10,55 +10,92 @@ implementations.
 
 ## Current implementation
 
-| Area | Language | Implementations and language-specific details |
-|---|---|---|
-| Sorting | Go + Goose | Insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, pattern-defeating quicksort, stable TimSort run merge (without galloping), stable merge sort, stable in-place merge sort, stable LSD radix sort by signed or unsigned 64-bit keys. |
-| Selection | Go + Goose | Generic in-place introselect with a deterministic median-of-medians fallback for O(n) worst-case rank selection. |
-| Searching | Go + Goose | Binary search, lower bound, jump search, and signed 64-bit interpolation search. |
-| Number theory | Go + Goose | Exact uint64 Miller–Rabin primality testing and Pollard–Brent factorization. |
-| ↳ | Go | Returns sorted prime factors. |
-| ↳ | Goose | Uses add-and-double modular multiplication to avoid overflow. |
-| Double-ended priority queues | Go + Goose | Generic min-max heap with O(1) minimum and maximum access, O(log n) insertion and deletion at either end, and O(n) bottom-up construction. |
-| Collections | Go + Goose | Deque and queue; binary and generic d-ary min-heaps (`d ≥ 2`); Fibonacci heap with amortized O(1) decrease-key and O(log n) pop/delete; pairing heap with decrease-key handles; monotone radix heap; Fenwick prefix/range aggregates; segment, persistent, and lazy segment trees; Segment Tree Beats for range clamps and min/max; implicit treap for indexed edits, reversals, and folds; disjoint sparse table for O(1) ordered folds; Fischer–Heun RMQ with linear storage and O(1) queries; wavelet matrix for access, quantiles, and counts; segmented vector; unrolled, linked, and circular lists. |
-| Bitwise indexes | Go + Goose | Binary XOR trie for configurable 1–64-bit unsigned multisets, with insertion, deletion, counts, min/max XOR queries, and zero-based kth selection. |
-| Ordered maps | Go + Goose | Generic AVL, treap, and zip-tree maps with order statistics; red-black tree, B-tree, B+ tree with range scans, BST, splay tree, and seeded skip list. |
-| ↳ | Go | Uses a pointer-based BST. |
-| ↳ | Goose | Uses an index-backed BST. |
-| Hash maps | Go + Goose | Robin Hood probing, two-choice cuckoo hashing with bounded relocation and an exact overflow stash, and Swiss-style 16-slot control groups. |
-| ↳ | Go | Uses SSE2 fingerprint/empty masks on amd64 and a portable fallback; hash maps accept caller-provided hash/equality functions. |
-| ↳ | Goose | Uses a `simd fn` scan specialization; CuckooMap accepts two compile-time hash functions. |
-| Sharding | Go + Goose | Jump Consistent Hash maps a well-distributed 64-bit key to sequential bucket IDs in expected O(log n) time and O(1) space; adding a bucket remaps only keys assigned to the new bucket. |
-| String indexes | Go + Goose | Adaptive Radix Tree (Node4/16/48/256), HAT-trie, byte trie, compressed radix tree, Ukkonen suffix tree with occurrence counts and repeated substrings, Manacher with O(1) range-palindrome queries, Eertree with distinct-palindrome counts, KMP, Boyer–Moore, Aho–Corasick, SA-IS suffix array with LCP/search, suffix automaton, and FM-index with sampled location and no retained source text. |
-| ↳ | Go | HAT-trie bursts to open-addressed buckets; compressed radix tree supports prefix enumeration; Aho–Corasick handles multi-pattern byte matching. |
-| ↳ | Goose | HAT-trie adds prefix counts; compressed radix tree supports prefix counts and ordered range scans; Aho–Corasick is generic. |
-| Bitmaps and approximate membership | Go + Goose | Packed rank/select bitvector; Bloom filter; four-slot Cuckoo filter with rollback-safe insertion; Xor filter with three-partite peeling, seed retries, and packed fingerprints; 32-bit Roaring bitmap with array/bitmap containers and set operations. |
-| Cardinality sketches | Go + Goose | HyperLogLog with 1-byte registers, small-set linear counting, 64-bit large-range correction, and merge. |
-| Frequency sketches | Go + Goose | Count-Min with epsilon/delta sizing, weighted estimates, and overflow-safe merge; CountSketch with signed updates and median estimates; Misra–Gries with weighted updates and deterministic error bounds; Space-Saving top-k with estimate/error intervals and a heap plus Robin Hood index. |
-| Quantile sketches | Go + Goose | Mergeable KLL with randomized compaction, observed-item quantiles, and rank queries. |
-| Spatial indexes and geometry | Go + Goose | Balanced k-d tree, dynamic R-tree with quadratic splits and condensing deletion, monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair. |
-| ↳ | Go | Geometry uses exact integer coordinates within ±1e9. |
-| ↳ | Goose | R-tree uses fixed node arrays and supports up to eight dimensions. |
-| Graphs | Go + Goose | Dijkstra, DAG shortest paths, A*, Bellman–Ford, Floyd–Warshall, Johnson, Hungarian assignment, Kruskal, Stoer–Wagner, Gomory–Hu, Edmonds blossom, Dinic, highest-label push-relabel, min-cost max-flow, Hopcroft–Karp, topological sort, Eulerian trails, bridges and articulation points, biconnected edge blocks, disjoint-set union and rollback, offline dynamic connectivity, Tarjan/Kosaraju/Gabow SCCs, Lengauer–Tarjan dominators, 2-SAT, and link-cut trees. |
-| ↳ | Go | Dijkstra reconstructs paths; Bellman–Ford reports reachable negative cycles. |
-| ↳ | Goose | Dijkstra and Bellman–Ford use compressed sparse rows; Hopcroft–Karp also uses compressed sparse rows. |
-| Repeated point-to-point routes | Go + Goose | ALT A*, bidirectional Dijkstra, and Contraction Hierarchy with witness searches, upward queries, and shortcut path expansion. |
-| Two edge-disjoint shortest paths | Go + Goose | Suurballe with reduced costs returns both paths and their original edge IDs. |
-| K shortest loopless paths | Go + Goose | Yen spur-path enumeration returns up to K distinct simple paths in nondecreasing cost order. |
-| ↳ | Go | Exposes `NewLooplessPathGraph` for repeated queries. |
-| ↳ | Goose | Stores paths in flat records. |
-| Minimum spanning forests | Go + Goose | Kruskal, Borůvka, and indexed-heap Prim for undirected weighted graphs, including disconnected inputs. |
-| Dynamic forests | Go + Goose | Euler-tour tree with edge-ID link/cut, connectivity, and component-size queries in expected O(log V) per operation. |
-| Rooted directed spanning trees | Go + Goose | Chu–Liu/Edmonds minimum arborescence. |
-| ↳ | Go | Supports negative and parallel edges; returns parent vertices and selected input edge indexes. |
-| ↳ | Goose | Uses signed 128-bit reduced costs; returns `false` for invalid, unreachable, or overflowing inputs. |
-| Tree queries | Go + Goose | Binary-lifting LCA/kth-ancestor/distance index; heavy-light decomposition with ordered path and subtree folds; centroid decomposition for dynamic nearest-active-vertex distances. |
-| Optimization | Go + Goose | SMAWK leftmost row minima in O(rows+columns) queries; discrete minimum Li Chao tree; and 0/1 and unbounded knapsack with item reconstruction. |
-| Polynomial transforms | Go + Goose | Radix-2 NTT and linear convolution modulo 998244353 through 2^23 output coefficients; Newton quotient/remainder through 2^22 coefficients; product/remainder-tree multipoint evaluation and interpolation through 2^20 points; formal-series derivative, integral, logarithm, exponential, and inverse. |
-| Bitwise convolution | Go + Goose | Walsh–Hadamard XOR and subset/superset zeta transforms for OR/AND convolution modulo 998244353, all in O(n log n) through 2^23 entries. |
-| Subset convolution | Go + Goose | Ranked subset zeta transforms compute disjoint subset products modulo 998244353 in O(n²·2ⁿ), with a 16-bit universe limit. |
-| Linear recurrences | Go + Goose | Berlekamp–Massey infers shortest recurrences in O(n²); Bostan–Mori evaluates distant terms in O(M(k) log n), including uint64 indices; orders beyond the NTT limit are rejected. |
+<table>
+<thead>
+<tr><th>Area</th><th>Language</th><th>Implementations and language-specific details</th></tr>
+</thead>
+<tbody>
+<tr><td>Sorting</td><td>Go + Goose</td><td>Insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, pattern-defeating quicksort, stable TimSort run merge (without galloping), stable merge sort, stable in-place merge sort, stable LSD radix sort by signed or unsigned 64-bit keys.</td></tr>
+<tr><td>Selection</td><td>Go + Goose</td><td>Generic in-place introselect with a deterministic median-of-medians fallback for O(n) worst-case rank selection.</td></tr>
+<tr><td>Searching</td><td>Go + Goose</td><td>Binary search, lower bound, jump search, and signed 64-bit interpolation search.</td></tr>
+<tr>
+<td rowspan="3">Number theory</td>
+<td>Go + Goose</td>
+<td>Exact uint64 Miller–Rabin primality testing and Pollard–Brent factorization.</td>
+</tr>
+<tr><td>Go</td><td>Returns sorted prime factors.</td></tr>
+<tr><td>Goose</td><td>Uses add-and-double modular multiplication to avoid overflow.</td></tr>
+<tr><td>Double-ended priority queues</td><td>Go + Goose</td><td>Generic min-max heap with O(1) minimum and maximum access, O(log n) insertion and deletion at either end, and O(n) bottom-up construction.</td></tr>
+<tr><td>Collections</td><td>Go + Goose</td><td>Deque and queue; binary and generic d-ary min-heaps (d ≥ 2); Fibonacci heap with amortized O(1) decrease-key and O(log n) pop/delete; pairing heap with decrease-key handles; monotone radix heap; Fenwick prefix/range aggregates; segment, persistent, and lazy segment trees; Segment Tree Beats for range clamps and min/max; implicit treap for indexed edits, reversals, and folds; disjoint sparse table for O(1) ordered folds; Fischer–Heun RMQ with linear storage and O(1) queries; wavelet matrix for access, quantiles, and counts; segmented vector; unrolled, linked, and circular lists.</td></tr>
+<tr><td>Bitwise indexes</td><td>Go + Goose</td><td>Binary XOR trie for configurable 1–64-bit unsigned multisets, with insertion, deletion, counts, min/max XOR queries, and zero-based kth selection.</td></tr>
+<tr>
+<td rowspan="3">Ordered maps</td>
+<td>Go + Goose</td>
+<td>Generic AVL, treap, and zip-tree maps with order statistics; red-black tree, B-tree, B+ tree with range scans, BST, splay tree, and seeded skip list.</td>
+</tr>
+<tr><td>Go</td><td>Uses a pointer-based BST.</td></tr>
+<tr><td>Goose</td><td>Uses an index-backed BST.</td></tr>
+<tr>
+<td rowspan="3">Hash maps</td>
+<td>Go + Goose</td>
+<td>Robin Hood probing, two-choice cuckoo hashing with bounded relocation and an exact overflow stash, and Swiss-style 16-slot control groups.</td>
+</tr>
+<tr><td>Go</td><td>Uses SSE2 fingerprint/empty masks on amd64 and a portable fallback; hash maps accept caller-provided hash/equality functions.</td></tr>
+<tr><td>Goose</td><td>Uses a <code>simd fn</code> scan specialization; CuckooMap accepts two compile-time hash functions.</td></tr>
+<tr><td>Sharding</td><td>Go + Goose</td><td>Jump Consistent Hash maps a well-distributed 64-bit key to sequential bucket IDs in expected O(log n) time and O(1) space; adding a bucket remaps only keys assigned to the new bucket.</td></tr>
+<tr>
+<td rowspan="3">String indexes</td>
+<td>Go + Goose</td>
+<td>Adaptive Radix Tree (Node4/16/48/256), HAT-trie, byte trie, compressed radix tree, Ukkonen suffix tree with occurrence counts and repeated substrings, Manacher with O(1) range-palindrome queries, Eertree with distinct-palindrome counts, KMP, Boyer–Moore, Aho–Corasick, SA-IS suffix array with LCP/search, suffix automaton, and FM-index with sampled location and no retained source text.</td>
+</tr>
+<tr><td>Go</td><td>HAT-trie bursts to open-addressed buckets; compressed radix tree supports prefix enumeration; Aho–Corasick handles multi-pattern byte matching.</td></tr>
+<tr><td>Goose</td><td>HAT-trie adds prefix counts; compressed radix tree supports prefix counts and ordered range scans; Aho–Corasick is generic.</td></tr>
+<tr><td>Bitmaps and approximate membership</td><td>Go + Goose</td><td>Packed rank/select bitvector; Bloom filter; four-slot Cuckoo filter with rollback-safe insertion; Xor filter with three-partite peeling, seed retries, and packed fingerprints; 32-bit Roaring bitmap with array/bitmap containers and set operations.</td></tr>
+<tr><td>Cardinality sketches</td><td>Go + Goose</td><td>HyperLogLog with 1-byte registers, small-set linear counting, 64-bit large-range correction, and merge.</td></tr>
+<tr><td>Frequency sketches</td><td>Go + Goose</td><td>Count-Min with epsilon/delta sizing, weighted estimates, and overflow-safe merge; CountSketch with signed updates and median estimates; Misra–Gries with weighted updates and deterministic error bounds; Space-Saving top-k with estimate/error intervals and a heap plus Robin Hood index.</td></tr>
+<tr><td>Quantile sketches</td><td>Go + Goose</td><td>Mergeable KLL with randomized compaction, observed-item quantiles, and rank queries.</td></tr>
+<tr>
+<td rowspan="3">Spatial indexes and geometry</td>
+<td>Go + Goose</td>
+<td>Balanced k-d tree, dynamic R-tree with quadratic splits and condensing deletion, monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair.</td>
+</tr>
+<tr><td>Go</td><td>Geometry uses exact integer coordinates within ±1e9.</td></tr>
+<tr><td>Goose</td><td>R-tree uses fixed node arrays and supports up to eight dimensions.</td></tr>
+<tr>
+<td rowspan="3">Graphs</td>
+<td>Go + Goose</td>
+<td>Dijkstra, DAG shortest paths, A*, Bellman–Ford, Floyd–Warshall, Johnson, Hungarian assignment, Kruskal, Stoer–Wagner, Gomory–Hu, Edmonds blossom, Dinic, highest-label push-relabel, min-cost max-flow, Hopcroft–Karp, topological sort, Eulerian trails, bridges and articulation points, biconnected edge blocks, disjoint-set union and rollback, offline dynamic connectivity, Tarjan/Kosaraju/Gabow SCCs, Lengauer–Tarjan dominators, 2-SAT, and link-cut trees.</td>
+</tr>
+<tr><td>Go</td><td>Dijkstra reconstructs paths; Bellman–Ford reports reachable negative cycles.</td></tr>
+<tr><td>Goose</td><td>Dijkstra and Bellman–Ford use compressed sparse rows; Hopcroft–Karp also uses compressed sparse rows.</td></tr>
+<tr><td>Repeated point-to-point routes</td><td>Go + Goose</td><td>ALT A*, bidirectional Dijkstra, and Contraction Hierarchy with witness searches, upward queries, and shortcut path expansion.</td></tr>
+<tr><td>Two edge-disjoint shortest paths</td><td>Go + Goose</td><td>Suurballe with reduced costs returns both paths and their original edge IDs.</td></tr>
+<tr>
+<td rowspan="3">K shortest loopless paths</td>
+<td>Go + Goose</td>
+<td>Yen spur-path enumeration returns up to K distinct simple paths in nondecreasing cost order.</td>
+</tr>
+<tr><td>Go</td><td>Exposes <code>NewLooplessPathGraph</code> for repeated queries.</td></tr>
+<tr><td>Goose</td><td>Stores paths in flat records.</td></tr>
+<tr><td>Minimum spanning forests</td><td>Go + Goose</td><td>Kruskal, Borůvka, and indexed-heap Prim for undirected weighted graphs, including disconnected inputs.</td></tr>
+<tr><td>Dynamic forests</td><td>Go + Goose</td><td>Euler-tour tree with edge-ID link/cut, connectivity, and component-size queries in expected O(log V) per operation.</td></tr>
+<tr>
+<td rowspan="3">Rooted directed spanning trees</td>
+<td>Go + Goose</td>
+<td>Chu–Liu/Edmonds minimum arborescence.</td>
+</tr>
+<tr><td>Go</td><td>Supports negative and parallel edges; returns parent vertices and selected input edge indexes.</td></tr>
+<tr><td>Goose</td><td>Uses signed 128-bit reduced costs; returns <code>false</code> for invalid, unreachable, or overflowing inputs.</td></tr>
+<tr><td>Tree queries</td><td>Go + Goose</td><td>Binary-lifting LCA/kth-ancestor/distance index; heavy-light decomposition with ordered path and subtree folds; centroid decomposition for dynamic nearest-active-vertex distances.</td></tr>
+<tr><td>Optimization</td><td>Go + Goose</td><td>SMAWK leftmost row minima in O(rows+columns) queries; discrete minimum Li Chao tree; and 0/1 and unbounded knapsack with item reconstruction.</td></tr>
+<tr><td>Polynomial transforms</td><td>Go + Goose</td><td>Radix-2 NTT and linear convolution modulo 998244353 through 2^23 output coefficients; Newton quotient/remainder through 2^22 coefficients; product/remainder-tree multipoint evaluation and interpolation through 2^20 points; formal-series derivative, integral, logarithm, exponential, and inverse.</td></tr>
+<tr><td>Bitwise convolution</td><td>Go + Goose</td><td>Walsh–Hadamard XOR and subset/superset zeta transforms for OR/AND convolution modulo 998244353, all in O(n log n) through 2^23 entries.</td></tr>
+<tr><td>Subset convolution</td><td>Go + Goose</td><td>Ranked subset zeta transforms compute disjoint subset products modulo 998244353 in O(n²·2ⁿ), with a 16-bit universe limit.</td></tr>
+<tr><td>Linear recurrences</td><td>Go + Goose</td><td>Berlekamp–Massey infers shortest recurrences in O(n²); Bostan–Mori evaluates distant terms in O(M(k) log n), including uint64 indices; orders beyond the NTT limit are rejected.</td></tr>
+</tbody>
+</table>
 
-Rows marked `Go + Goose` list shared coverage once; `↳` rows give language-specific details.
+Shared Go/Goose coverage is listed once; `rowspan` groups that coverage with each language's implementation details.
 This table is updated as implementations and matching tests are completed.
 
 ## Algorithm and data-structure comparisons
