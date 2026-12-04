@@ -5,8 +5,8 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 
-function run(command, args, cwd = root) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] });
+function run(command, args, cwd = root, env = process.env) {
+  const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'] });
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
@@ -116,6 +116,28 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-bench-mst') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-mst-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^Test', '-bench=^BenchmarkMST', '-benchmem',
+      '-benchtime=200ms', '-count=3', './graph',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-mst') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-mst-'));
+  const executable = path.join(temporaryDirectory, 'mst');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/graph/mst_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-version') {
   run('go', ['version']);
 } else if (operation === 'goose-test') {
@@ -132,5 +154,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
+  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-bench-mst | goose-bench-mst | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
 }

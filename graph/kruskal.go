@@ -3,7 +3,7 @@ package graph
 import (
 	"errors"
 	"math"
-	"sort"
+	"slices"
 )
 
 // ErrWeightOverflow is returned when a minimum spanning forest's total weight
@@ -24,15 +24,7 @@ func Kruskal(vertexCount int, edges []WeightedEdge) (int64, []WeightedEdge, erro
 		}
 	}
 	sorted := append([]WeightedEdge(nil), edges...)
-	sort.Slice(sorted, func(i, j int) bool {
-		if sorted[i].Weight != sorted[j].Weight {
-			return sorted[i].Weight < sorted[j].Weight
-		}
-		if sorted[i].From != sorted[j].From {
-			return sorted[i].From < sorted[j].From
-		}
-		return sorted[i].To < sorted[j].To
-	})
+	slices.SortFunc(sorted, compareWeightedEdge)
 
 	set := NewDisjointSet(vertexCount)
 	forestCapacity := vertexCount - 1
@@ -53,6 +45,28 @@ func Kruskal(vertexCount int, edges []WeightedEdge) (int64, []WeightedEdge, erro
 		return 0, nil, ErrWeightOverflow
 	}
 	return weight, forest, nil
+}
+
+func compareWeightedEdge(left, right WeightedEdge) int {
+	if left.Weight < right.Weight {
+		return -1
+	}
+	if left.Weight > right.Weight {
+		return 1
+	}
+	if left.From < right.From {
+		return -1
+	}
+	if left.From > right.From {
+		return 1
+	}
+	if left.To < right.To {
+		return -1
+	}
+	if left.To > right.To {
+		return 1
+	}
+	return 0
 }
 
 type signed128 struct {

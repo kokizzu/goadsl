@@ -28,6 +28,7 @@ implementations.
 | Quantile sketches | generic mergeable KLL with randomized compaction, observed-item quantiles, and rank queries | mergeable KLL with randomized compaction, observed-item quantiles, and rank queries |
 | Spatial indexes and geometry | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer Andrew monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9 | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9; R-tree uses fixed node arrays and supports up to eight dimensions |
 | Graphs | heap-based Dijkstra with path reconstruction; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths with negative-edge support; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
+| Minimum spanning forests | Kruskal and Borůvka algorithms for undirected weighted graphs, including disconnected inputs | Same Kruskal and Borůvka minimum spanning forest algorithms |
 | Dynamic forests | Euler-tour tree with edge-ID link/cut, connectivity, and component-size queries in expected O(log V) per operation | Same randomized implicit-treap Euler-tour representation and operations |
 | Rooted directed spanning trees | Chu–Liu/Edmonds minimum arborescence with negative and parallel edge support; returns parent vertices and selected input edge indexes | Chu–Liu/Edmonds with signed 128-bit reduced costs; returns `false` for invalid, unreachable, or overflowing inputs |
 | Tree queries | rooted-tree binary-lifting index for lowest common ancestor, kth ancestor, and distance queries; heavy-light decomposition with point updates, ordered path folds, subtree folds, LCA, and kth-ancestor queries; centroid decomposition for dynamic nearest-active-vertex distances | rooted-tree binary-lifting index for lowest common ancestor, kth ancestor, and distance queries; heavy-light decomposition with point updates, ordered path folds, subtree folds, LCA, and kth-ancestor queries; centroid decomposition for dynamic nearest-active-vertex distances |
@@ -390,6 +391,32 @@ through its separate satisfiability result.
 Spatial range bounds are closed. The Goose k-d tree stores point-major flat
 coordinates with a parallel value slice; the Goose R-tree uses fixed-size node
 arrays for one through eight dimensions.
+
+### Minimum spanning forests
+
+Kruskal and Borůvka use the same deterministic connected graph: 4,096 vertices
+and 32,768 undirected weighted edges. A chain guarantees connectivity; remaining
+edges and weights come from the same SplitMix64 sequence in both languages.
+Weights are bounded to keep the forest total within `int64`. The complete output
+is checked against Kruskal before measurement; each benchmark's final result is
+checked as well. Times are medians `[minimum–maximum]` across three 200 ms
+samples per algorithm. Go reports allocation counts; the Goose runner does not.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Run with `make go-bench-mst` and `make goose-bench-mst`.
+
+| Algorithm | Go median ns/forest [min–max] | Go B/op | Go allocs/op | Goose median ns/forest [min–max] |
+|---|---:|---:|---:|---:|
+| Kruskal | 3,524,879 [3,494,633–3,592,910] | 950,273 | 4 | 2,718,147 [2,667,448–2,735,707] |
+| Borůvka | 2,556,243 [2,429,388–2,582,050] | 229,377 | 5 | 1,564,142 [1,546,296–1,571,137] |
+
+| Algorithm | Worst-case time | Auxiliary space, excluding input and returned forest |
+|---|---:|---:|
+| Kruskal | O(E log E) | O(V + E) for disjoint-set state and sorted edge copy |
+| Borůvka | O(V + E α(V) log V) | O(V) |
+
+These are local reference measurements for the checked-in implementations and
+toolchains; they are not a general ranking of Go and Goose.
 
 ## Checks
 
