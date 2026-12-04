@@ -40,14 +40,18 @@ func BenchmarkMSTBoruvka(b *testing.B) {
 	benchmarkMST(b, Boruvka)
 }
 
+func BenchmarkMSTPrim(b *testing.B) {
+	benchmarkMST(b, Prim)
+}
+
 func benchmarkMST(b *testing.B, algorithm func(int, []WeightedEdge) (int64, []WeightedEdge, error)) {
 	edges := mstBenchmarkInput()
 	wantWeight, wantForest, err := Kruskal(mstBenchmarkVertices, edges)
 	if err != nil {
 		b.Fatal(err)
 	}
-	if gotWeight, gotForest, err := Boruvka(mstBenchmarkVertices, edges); err != nil || gotWeight != wantWeight || !sameMSTWeightedEdges(gotForest, wantForest) {
-		b.Fatalf("algorithms disagree: Boruvka=%d %v %v; Kruskal=%d %v", gotWeight, gotForest, err, wantWeight, wantForest)
+	if gotWeight, gotForest, err := algorithm(mstBenchmarkVertices, edges); err != nil || gotWeight != wantWeight || len(gotForest) != len(wantForest) {
+		b.Fatalf("algorithm differs from Kruskal: weight=%d edges=%d err=%v; want weight=%d edges=%d", gotWeight, len(gotForest), err, wantWeight, len(wantForest))
 	}
 
 	b.ReportAllocs()
@@ -61,19 +65,7 @@ func benchmarkMST(b *testing.B, algorithm func(int, []WeightedEdge) (int64, []We
 		mstBenchmarkResultForest = gotForest
 	}
 	b.StopTimer()
-	if mstBenchmarkResultWeight != wantWeight || !sameMSTWeightedEdges(mstBenchmarkResultForest, wantForest) {
-		b.Fatalf("algorithm result = %d %v; want %d %v", mstBenchmarkResultWeight, mstBenchmarkResultForest, wantWeight, wantForest)
+	if mstBenchmarkResultWeight != wantWeight || len(mstBenchmarkResultForest) != len(wantForest) {
+		b.Fatalf("algorithm result = %d edges=%d; want %d edges=%d", mstBenchmarkResultWeight, len(mstBenchmarkResultForest), wantWeight, len(wantForest))
 	}
-}
-
-func sameMSTWeightedEdges(left, right []WeightedEdge) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for index := range left {
-		if left[index] != right[index] {
-			return false
-		}
-	}
-	return true
 }

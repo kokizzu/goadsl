@@ -2,6 +2,7 @@ import std;
 import os;
 import .kruskal;
 import .boruvka;
+import .prim;
 
 const MST_BENCH_VERTICES: i64 = 4096;
 const MST_BENCH_EDGES: i64 = 32768;
@@ -77,6 +78,25 @@ fn mst_measure_kruskal(edges: WeightedEdge[:], want_weight: i64, want_forest: We
     return samples;
 }
 
+fn mst_measure_prim(edges: WeightedEdge[:], want_weight: i64, want_forest: WeightedEdge[:]) -> i64[3] {
+    var samples: i64[3] = [0, 0, 0];
+    for sample in 3 {
+        var elapsed: i64 = 0;
+        var operations: i64 = 0;
+        var total = 0;
+        var forest: WeightedEdge[>..] = [];
+        while elapsed < MST_BENCH_SAMPLE_NS {
+            let start = clock_ns();
+            let ok = prim(MST_BENCH_VERTICES, edges, total, forest);
+            elapsed += clock_ns() - start;
+            assert(ok && total == want_weight && forest.len == want_forest.len);
+            operations += 1;
+        }
+        samples[sample] = elapsed / operations;
+    }
+    return samples;
+}
+
 fn mst_median(values: i64[3]) -> i64 {
     return values[0] + values[1] + values[2] - min(values[0], min(values[1], values[2])) - max(values[0], max(values[1], values[2]));
 }
@@ -109,10 +129,16 @@ fn main() {
     var boruvka_forest: WeightedEdge[>..] = [];
     assert(boruvka(MST_BENCH_VERTICES, edges, boruvka_weight, boruvka_forest));
     assert(boruvka_weight == want_weight && mst_same_edges(boruvka_forest, want_forest));
+    var prim_weight = 0;
+    var prim_forest: WeightedEdge[>..] = [];
+    assert(prim(MST_BENCH_VERTICES, edges, prim_weight, prim_forest));
+    assert(prim_weight == want_weight && prim_forest.len == want_forest.len);
 
     let kruskal_samples = mst_measure_kruskal(edges, want_weight, want_forest);
     let boruvka_samples = mst_measure_boruvka(edges, want_weight, want_forest);
+    let prim_samples = mst_measure_prim(edges, want_weight, want_forest);
     print("language\talgorithm\tmedian_ns_op\tmin_ns_op\tmax_ns_op");
     mst_emit_row("Kruskal", kruskal_samples);
     mst_emit_row("Boruvka", boruvka_samples);
+    mst_emit_row("Prim", prim_samples);
 }
