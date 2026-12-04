@@ -423,6 +423,25 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-polynomial-convolution') {
+  run('go', ['test', '-v', '-run=^TestPolynomialConvolutionBenchmarkFixtures$', './algorithms']);
+} else if (operation === 'go-bench-polynomial-convolution') {
+  run('go', [
+    'test', '-run=^TestPolynomialConvolutionBenchmarkFixtures$', '-bench=^BenchmarkPolynomialConvolution$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './algorithms',
+  ]);
+} else if (operation === 'goose-bench-polynomial-convolution') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-polynomial-convolution-'));
+  const executable = path.join(temporaryDirectory, 'polynomial-convolution');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/algorithms/ntt_convolution_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-vet') {
   run('go', ['vet', './...']);
 } else if (operation === 'go-bench-sort') {

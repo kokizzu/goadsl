@@ -50,7 +50,7 @@ Comparisons are grouped by operation category so alternatives have the same
 input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
-selection, searching, suffix-array construction, hash maps, priority queues,
+selection, searching, polynomial convolution, suffix-array construction, hash maps, priority queues,
 integer predecessor sets, minimum spanning forests, ordered maps, static range
 quantiles, static range minimum queries, exact and multi-pattern byte search,
 point-to-point shortest paths, K-shortest loopless routes, two edge-disjoint
@@ -339,6 +339,43 @@ at a time, for `O(max k_i)` live output storage and `O(k)` total output volume.
 On this one-shot fixture, Aho–Corasick is about 5.4× faster in Go and 17.9×
 faster in Goose; the repeated-KMP path uses less Go output memory but makes more
 small allocations.
+
+### Polynomial convolution
+
+Both methods multiply two equal-length coefficient arrays modulo 998244353 and
+return all `2n−1` coefficients. Inputs come from the same SplitMix64 stream in
+Go and Goose, reduced modulo the field. Fixture creation and output validation
+are outside the timed region. The complete output is checked against schoolbook
+multiplication for `n ≤ 2,048`; at `n = 32,768`, the output is checked using
+polynomial evaluation at four points. The checksums and a middle-coefficient
+probe are fixed and identical in both implementations. Schoolbook multiplication
+is omitted at 32,768 because its quadratic work would dominate the sample.
+Each cell is the median `[minimum–maximum]` across three 200 ms samples in
+nanoseconds per convolution. Go reports allocations; Goose is built with
+`goose build -O2`.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Run `make go-test-polynomial-convolution` and
+`make goose-test-polynomial-convolution` for correctness checks, or run
+`make go-bench-polynomial-convolution` and
+`make goose-bench-polynomial-convolution` for measurements.
+
+| Input coefficients per operand | Method | Go median ns/op [min–max] | Go bytes/op (allocs/op) | Goose median ns/op [min–max] | Verified checksum |
+|---:|---|---:|---:|---:|---:|
+| 256 | Schoolbook | 167,015 [164,912–168,729] | 2,048 (1) | 119,952 [110,023–121,129] | 530,882,615 |
+| 256 | NTT | 28,802 [28,765–29,406] | 4,096 (2) | 26,525 [26,019–27,583] | 530,882,615 |
+| 2,048 | Schoolbook | 10,414,782 [10,394,471–10,456,458] | 16,384 (1) | 7,022,761 [6,893,135–7,098,237] | 412,736,664 |
+| 2,048 | NTT | 273,406 [271,445–280,660] | 32,768 (2) | 255,196 [254,831–288,931] | 412,736,664 |
+| 32,768 | NTT | 5,841,420 [5,763,128–5,938,956] | 524,288 (2) | 5,495,558 [5,458,627–5,889,130] | 600,465,638 |
+
+Time and auxiliary-space bounds for an `n × n` convolution. For unequal input
+lengths `n` and `m`, replace `n²` with `nm` for schoolbook multiplication and
+use `L`, the next power of two at least `n+m−1`, for the NTT.
+
+| Method | Time | Auxiliary space |
+|---|---:|---:|
+| Schoolbook | O(n²) | O(n) output |
+| Number-theoretic transform | O(n log n) | O(n) |
 
 ### Suffix-array construction
 
