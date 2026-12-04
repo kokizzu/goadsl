@@ -382,6 +382,161 @@ fn polynomial998244353_naive_divmod(dividend: u32[:], divisor: u32[:], quotient:
     quotient = copy(trimmed_quotient);
 }
 
+root struct PolynomialProductTree998244353 {
+    point_count: i64 = 0,
+    base: i64 = 0,
+    offsets: i64[>..] = [],
+    lengths: i64[>..] = [],
+    coefficients: u32[>..] = [],
+    workspace_offsets: i64[>..] = [],
+    workspace_capacities: i64[>..] = [],
+    workspace: u32[>..] = [],
+}
+
+fn polynomial998244353_product_tree_init(tree: PolynomialProductTree998244353&, points: u32[:]) -> bool {
+    if points.len > 1048576 { return false; }
+    tree.point_count = points.len;
+    tree.base = 1;
+    while tree.base < points.len { tree.base *= 2; }
+    let node_count = tree.base * 2;
+    tree.offsets = [];
+    tree.lengths = [];
+    for _ in node_count { tree.offsets.push(0); tree.lengths.push(0); }
+    for index in tree.base {
+        if index < points.len { tree.lengths[tree.base + index] = 2; }
+        else { tree.lengths[tree.base + index] = 1; }
+    }
+    var node = tree.base - 1;
+    while node > 0 {
+        tree.lengths[node] = tree.lengths[node * 2] + tree.lengths[node * 2 + 1] - 1;
+        node -= 1;
+    }
+    var total_length = 0;
+    for node in 1..node_count {
+        tree.offsets[node] = total_length;
+        total_length += tree.lengths[node];
+    }
+    tree.coefficients = [];
+    for _ in total_length { tree.coefficients.push(0); }
+    for index in tree.base {
+        let node_index = tree.base + index;
+        let offset = tree.offsets[node_index];
+        if index < points.len {
+            let point = (points[index] % NTT998244353_MOD) as! u32;
+            if point != 0 { tree.coefficients[offset] = (NTT998244353_MOD - point) as! u32; }
+            tree.coefficients[offset + 1] = 1;
+        } else {
+            tree.coefficients[offset] = 1;
+        }
+    }
+    node = tree.base - 1;
+    while node > 0 {
+        var left: u32[>..] = [];
+        var right: u32[>..] = [];
+        let left_node = node * 2;
+        let right_node = left_node + 1;
+        for index in tree.lengths[left_node] { left.push(tree.coefficients[tree.offsets[left_node] + index]); }
+        for index in tree.lengths[right_node] { right.push(tree.coefficients[tree.offsets[right_node] + index]); }
+        var product: u32[>..] = [];
+        if !ntt998244353_convolution(left, right, product) || product.len != tree.lengths[node] { return false; }
+        for index in product.len { tree.coefficients[tree.offsets[node] + index] = product[index]; }
+        node -= 1;
+    }
+    return true;
+}
+
+fn polynomial998244353_horner(coefficients: u32[:], point_start: u32) -> u32 {
+    let point = (point_start % NTT998244353_MOD) as! u32;
+    var value: u32 = 0;
+    var index = coefficients.len;
+    while index > 0 {
+        index -= 1;
+        value = bitwise998244353_add(ntt998244353_multiply(value, point), (coefficients[index] % NTT998244353_MOD) as! u32);
+    }
+    return value;
+}
+
+fn polynomial998244353_workspace_init(tree: PolynomialProductTree998244353&, coefficients: u32[:]) {
+    var height = 0;
+    var width = tree.base;
+    while width > 1 { width /= 2; height += 1; }
+
+    tree.workspace_offsets = [];
+    tree.workspace_capacities = [];
+    var total_length = 0;
+    var parent_node = 1;
+    for depth in (height + 1) {
+        var capacity = coefficients.len;
+        if depth > 0 {
+            capacity = tree.lengths[parent_node] - 1;
+            parent_node *= 2;
+        }
+        tree.workspace_offsets.push(total_length);
+        tree.workspace_capacities.push(capacity);
+        total_length += capacity;
+    }
+    tree.workspace = [];
+    for _ in total_length { tree.workspace.push(0); }
+    for index in coefficients.len { tree.workspace[index] = coefficients[index]; }
+}
+
+fn polynomial998244353_reduce_workspace(tree: PolynomialProductTree998244353&, source_start: i64, source_length: i64, node: i64, output_depth: i64, result_length: i64&) -> bool {
+    result_length = 0;
+    var dividend: u32[>..] = [];
+    for index in source_length { dividend.push(tree.workspace[source_start + index]); }
+    var divisor: u32[>..] = [];
+    for index in tree.lengths[node] { divisor.push(tree.coefficients[tree.offsets[node] + index]); }
+
+    var quotient: u32[>..] = [];
+    var remainder: u32[>..] = [];
+    if dividend.len >= divisor.len {
+        if !polynomial998244353_divmod(dividend, divisor, quotient, remainder) { return false; }
+    } else {
+        polynomial998244353_trim(dividend, remainder);
+    }
+    if remainder.len > tree.workspace_capacities[output_depth] { return false; }
+    let destination = tree.workspace_offsets[output_depth];
+    for index in remainder.len { tree.workspace[destination + index] = remainder[index]; }
+    result_length = remainder.len;
+    return true;
+}
+
+recursive fn polynomial998244353_evaluate_tree(tree: PolynomialProductTree998244353&, polynomial_length: i64, points: u32[:], node: i64, low: i64, high: i64, depth: i64, values: u32[>..]&) -> bool {
+    if low >= tree.point_count { return true; }
+    var active_high = high;
+    if active_high > tree.point_count { active_high = tree.point_count; }
+    if active_high - low == 1 {
+        let point = (points[low] % NTT998244353_MOD) as! u32;
+        var value: u32 = 0;
+        var index = polynomial_length;
+        let polynomial_start = tree.workspace_offsets[depth];
+        while index > 0 {
+            index -= 1;
+            value = bitwise998244353_add(ntt998244353_multiply(value, point), tree.workspace[polynomial_start + index]);
+        }
+        values[low] = value;
+        return true;
+    }
+    var remainder_length = 0;
+    if !polynomial998244353_reduce_workspace(tree, tree.workspace_offsets[depth], polynomial_length, node, depth + 1, remainder_length) { return false; }
+    let middle = low + (high - low) / 2;
+    return polynomial998244353_evaluate_tree(tree, remainder_length, points, node * 2, low, middle, depth + 1, values)
+        && polynomial998244353_evaluate_tree(tree, remainder_length, points, node * 2 + 1, middle, high, depth + 1, values);
+}
+
+fn polynomial998244353_evaluate_many(coefficients: u32[:], points: u32[:], output: u32[>..]&) -> bool {
+    output = [];
+    if coefficients.len > 4194304 || points.len > 1048576 { return false; }
+    if points.len == 0 { return true; }
+    var tree = PolynomialProductTree998244353 {};
+    if !polynomial998244353_product_tree_init(tree, points) { return false; }
+    var polynomial: u32[>..] = [];
+    polynomial998244353_trim(coefficients, polynomial);
+    polynomial998244353_workspace_init(tree, polynomial);
+    for _ in points.len { output.push(0); }
+    return polynomial998244353_evaluate_tree(tree, polynomial.len, points, 1, 0, tree.base, 0, output);
+}
+
 fn ntt998244353_series_derivative(coefficients: u32[:], output: u32[>..]&) {
     output = [];
     if coefficients.len < 2 { return; }
@@ -1019,6 +1174,34 @@ fn main() {
         for index in division_remainder.len { assert(division_remainder[index] == expected_remainder[index]); }
     }
 
+    let multipoint_coefficients: u32[>..] = [1, 2, 3];
+    let multipoint_points: u32[>..] = [0, 1, 2, 998244352, 1];
+    let multipoint_expected: u32[>..] = [1, 6, 17, 2, 6];
+    var multipoint_values: u32[>..] = [];
+    assert(polynomial998244353_evaluate_many(multipoint_coefficients, multipoint_points, multipoint_values));
+    assert(multipoint_values.len == multipoint_expected.len);
+    for index in multipoint_values.len { assert(multipoint_values[index] == multipoint_expected[index]); }
+    let zero_multipoint_polynomial: u32[>..] = [];
+    assert(polynomial998244353_evaluate_many(zero_multipoint_polynomial, multipoint_points, multipoint_values));
+    for index in multipoint_values.len { assert(multipoint_values[index] == 0); }
+    let empty_multipoint: u32[>..] = [];
+    assert(polynomial998244353_evaluate_many(multipoint_coefficients, empty_multipoint, multipoint_values));
+    assert(multipoint_values.len == 0);
+    var multipoint_state: u64 = 20261214;
+    for trial in 250 {
+        var random_coefficients: u32[>..] = [];
+        var random_points: u32[>..] = [];
+        let coefficient_length = (ntt998244353_test_random(multipoint_state) % 128) as! i64;
+        let point_count = (ntt998244353_test_random(multipoint_state) % 65) as! i64;
+        for _ in coefficient_length { random_coefficients.push(ntt998244353_test_random(multipoint_state) as! u32); }
+        for _ in point_count { random_points.push(ntt998244353_test_random(multipoint_state) as! u32); }
+        assert(polynomial998244353_evaluate_many(random_coefficients, random_points, multipoint_values));
+        assert(multipoint_values.len == random_points.len);
+        for index in random_points.len {
+            assert(multipoint_values[index] == polynomial998244353_horner(random_coefficients, random_points[index]));
+        }
+    }
+
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
     ntt998244353_check(edge_left, edge_right);
@@ -1044,5 +1227,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT, bitwise and subset convolution, polynomial division, formal power series, and recurrence checks: ok");
+    print("Goose NTT, bitwise/subset convolution, polynomial division/multipoint evaluation, formal power series, and recurrence checks: ok");
 }

@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises';
+import { access, constants, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -22,13 +22,30 @@ async function gooseFiles(directory) {
   return result.sort();
 }
 
+async function gooseCompiler() {
+  if (process.env.GOOSE_BIN) return process.env.GOOSE_BIN;
+  const candidates = [
+    '/tmp/kokizzu-goose-v2026.4/goose-v2026.4-linux-x64/goose',
+    '/tmp/multifx-goose-v2026.5/goose-v2026.5-linux-x64/goose',
+  ];
+  for (const candidate of candidates) {
+    try {
+      await access(candidate, constants.X_OK);
+      return candidate;
+    } catch {
+      // Try the next installed compiler location.
+    }
+  }
+  throw new Error('Goose compiler not found; install the Goose language compiler or set GOOSE_BIN');
+}
+
 const operation = process.argv[2];
 if (operation === 'go-test') {
   run('go', ['test', './...']);
 } else if (operation === 'go-vet') {
   run('go', ['vet', './...']);
 } else if (operation === 'goose-test') {
-  const compiler = process.env.GOOSE_BIN || '/tmp/kokizzu-goose-v2026.4/goose-v2026.4-linux-x64/goose';
+  const compiler = await gooseCompiler();
   const files = await gooseFiles(path.join(root, 'goose'));
   if (files.length === 0) throw new Error('No Goose implementation files found');
   for (const file of files) run(compiler, ['run', file]);
