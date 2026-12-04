@@ -56,6 +56,16 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-zip-tree') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-zip-tree-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestZipTree', './trees'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-ordered-maps') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-ordered-maps-go-cache-'));
   try {
@@ -77,6 +87,7 @@ if (operation === 'go-test') {
     'ordered_map_btree_bench.goose',
     'ordered_map_bplus_bench.goose',
     'ordered_map_treap_bench.goose',
+    'ordered_map_zip_bench.goose',
   ];
   try {
     for (const source of benchmarks) {

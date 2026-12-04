@@ -22,6 +22,7 @@ var orderedMapSpecs = []orderedMapSpec{
 	{name: "B-tree", new: func() orderedMapInt64 { return NewBTree[int64, int64](orderedMapLess) }},
 	{name: "B+ tree", new: func() orderedMapInt64 { return NewBPlusTree[int64, int64](orderedMapLess) }},
 	{name: "Treap", new: func() orderedMapInt64 { return NewTreapMap[int64, int64](orderedMapLess, 0x20261204) }},
+	{name: "Zip tree", new: func() orderedMapInt64 { return NewZipTreeMap[int64, int64](orderedMapLess, 0x20261204) }},
 }
 
 var orderedMapChecksumSink int64

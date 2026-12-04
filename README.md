@@ -18,7 +18,7 @@ implementations.
 | Double-ended priority queues | generic min-max heap with O(1) minimum and maximum access, O(log n) insertion and deletion at either end, and O(n) bottom-up construction | generic min-max heap with O(1) minimum and maximum access, O(log n) insertion and deletion at either end, and O(n) bottom-up construction |
 | Collections | ring-buffer deque, queue, binary min-heap, generic d-ary min-heap (`d ≥ 2`), Fibonacci heap with amortized O(1) decrease-key, O(log n) amortized pop and arbitrary deletion, pairing heap with decrease-key handles, monotone radix heap for `uint64` priorities, generic Fenwick prefix/range aggregates, generic monoid segment tree with ordered folds, path-copying persistent segment tree with historical versions, generic lazy segment tree with range mappings and range folds, Segment Tree Beats for range chmin/chmax and range min/max queries, generic implicit treap for indexed sequence edits, reversal, and ordered folds, static disjoint sparse table for O(1) ordered associative range folds; Fischer–Heun static RMQ with linear preprocessing/storage and O(1) range-minimum index queries, generic wavelet matrix for sequence access, range quantiles, and value counts, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists | deque, queue, binary min-heap, generic d-ary min-heap (`d ≥ 2`), Fibonacci heap with amortized O(1) decrease-key, O(log n) amortized pop and arbitrary deletion, pairing heap with decrease-key handles, monotone radix heap for `u64` priorities, generic Fenwick prefix/range aggregates, generic monoid segment tree with ordered folds, path-copying persistent segment tree with historical versions, generic lazy segment tree with range mappings and range folds, Segment Tree Beats for range chmin/chmax and range min/max queries, generic implicit treap for indexed sequence edits, reversal, and ordered folds, static disjoint sparse table for O(1) ordered associative range folds; Fischer–Heun static RMQ with linear preprocessing/storage and O(1) range-minimum index queries, generic wavelet matrix for sequence access, range quantiles, and value counts, segmented vector, unrolled list, singly/doubly linked lists, singly/doubly circular lists |
 | Bitwise indexes | binary XOR trie for configurable 1–64-bit unsigned multisets, with insertion, deletion, counts, min/max XOR queries, and zero-based kth selection | binary XOR trie for configurable 1–64-bit unsigned multisets, with insertion, deletion, counts, min/max XOR queries, and zero-based kth selection |
-| Ordered maps | generic AVL tree with order-statistic rank/select, generic treap map with order-statistic rank/select, red-black tree, B-tree, B+ tree with range scans, unbalanced BST, self-adjusting splay tree, and seeded skip list | generic AVL tree with order-statistic rank/select, generic treap map with order-statistic rank/select, red-black tree, B-tree, B+ tree with range scans, index-backed BST, self-adjusting splay tree, and seeded skip list |
+| Ordered maps | generic AVL tree with order-statistic rank/select, generic treap map with order-statistic rank/select, generic zip-tree map with compact geometric ranks, red-black tree, B-tree, B+ tree with range scans, unbalanced BST, self-adjusting splay tree, and seeded skip list | generic AVL tree with order-statistic rank/select, generic treap map with order-statistic rank/select, generic zip-tree map with compact geometric ranks, red-black tree, B-tree, B+ tree with range scans, index-backed BST, self-adjusting splay tree, and seeded skip list |
 | Hash maps | Robin Hood probing, two-choice cuckoo hashing with bounded relocation and an exact overflow stash, and Swiss-style 16-slot control groups with SSE2 fingerprint/empty masks on amd64 and a portable fallback; hash maps accept caller-supplied hash/equality functions, and CuckooMap accepts two hashes | generic Robin Hood probing, two-choice cuckoo hashing with bounded relocation and an exact overflow stash, and Swiss-style 16-slot control groups with a Goose `simd fn` scan specialization; CuckooMap accepts two compile-time hash functions |
 | Sharding | Jump Consistent Hash maps a well-distributed 64-bit key to sequential bucket IDs in expected O(log n) time and O(1) space; adding a bucket remaps only keys assigned to the new bucket | Jump Consistent Hash with the same bucket mapping and remapping behavior |
 | String indexes | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets, byte trie, compressed radix tree with prefix enumeration, Ukkonen compressed suffix tree with occurrence counts and longest repeated substrings, Manacher palindrome radii with longest-substring and O(1) range-palindrome queries, online Eertree for distinct palindromes and occurrence counts, Knuth–Morris–Pratt byte search with linear-time prefix matching, Boyer–Moore byte search with bad-character and good-suffix shifts, Aho–Corasick multi-pattern byte matching, byte suffix array with adjacent LCP values and substring search, byte suffix automaton for substring membership and longest common substrings, and FM-index with wavelet-matrix BWT ranks, sampled location, and no retained source text | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets and prefix counts, byte trie, compressed radix tree with prefix counts and ordered range scans, Ukkonen compressed suffix tree with occurrence counts and longest repeated substrings, Manacher palindrome radii with longest-substring and O(1) range-palindrome queries, online Eertree for distinct palindromes and occurrence counts, Knuth–Morris–Pratt byte search with linear-time prefix matching, Boyer–Moore byte search with bad-character and good-suffix shifts, generic Aho–Corasick matching, byte suffix array with adjacent LCP values and substring search, byte suffix automaton for substring membership and longest common substrings, and FM-index with wavelet-matrix BWT ranks, sampled location, and no retained source text |
@@ -274,7 +274,7 @@ the same workload checksum, and Go tests check every remaining key/value pair.
 Each cell is the median `[minimum–maximum]` across three 500 ms samples in
 nanoseconds per full batch. Go also reports allocated bytes and allocations
 per batch. Goose uses `goose build -O2`; Go and Goose use matching operation
-sequences and deterministic treap priorities.
+sequences, deterministic treap priorities, and geometric zip-tree ranks.
 
 Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
 5950X. Run with `make go-bench-ordered-maps` and
@@ -282,16 +282,17 @@ Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
 
 | Map | Go median ns/batch [min–max] | Go bytes/batch (allocs/batch) | Goose median ns/batch [min–max] |
 |---|---:|---:|---:|
-| AVL | 1,546,025 [1,471,854–1,710,916] | 196,632 (4,097) | 1,303,099 [1,281,171–1,347,733] |
-| Red-black | 1,115,409 [1,049,771–1,124,132] | 196,633 (4,097) | 663,946 [661,092–673,182] |
-| B-tree | 1,608,264 [1,605,795–1,716,572] | 182,616 (952) | 1,191,096 [1,179,853–1,250,057] |
-| B+ tree | 1,838,311 [1,803,202–1,862,737] | 246,873 (1,103) | 1,220,245 [1,161,005–1,260,313] |
-| Treap | 1,677,796 [1,670,759–1,733,510] | 196,641 (4,097) | 1,325,757 [1,286,382–1,398,375] |
+| AVL | 1,529,635 [1,523,395–1,558,732] | 196,633 (4,097) | 1,325,866 [1,306,624–1,372,473] |
+| Red-black | 991,095 [987,573–1,079,277] | 196,632 (4,097) | 661,134 [657,698–723,629] |
+| B-tree | 1,512,812 [1,497,395–1,522,320] | 182,616 (952) | 1,271,221 [1,224,001–1,301,691] |
+| B+ tree | 1,617,618 [1,615,279–1,638,021] | 246,873 (1,103) | 1,250,049 [1,144,852–1,263,992] |
+| Treap | 1,548,317 [1,531,031–1,568,485] | 196,640 (4,097) | 1,427,221 [1,336,305–1,447,947] |
+| Zip tree | 1,632,203 [1,631,732–1,644,357] | 196,641 (4,097) | 1,538,019 [1,491,678–1,636,484] |
 
-Operation bounds for the measured ordered maps. Treap expectations assume
-priorities are independent of the key order; its deterministic seed is for
-reproducible measurements, so callers facing adversarial input should choose
-an unpredictable seed.
+Operation bounds for the measured ordered maps. Treap and zip-tree expectations
+assume random priorities or ranks are independent of key order; deterministic
+seeds make these measurements repeatable, so callers facing adversarial input
+should choose unpredictable seeds.
 
 | Map | Find | Insert / replace | Delete | Rank / select | Range | Space |
 |---|---:|---:|---:|---:|---:|---:|
@@ -300,11 +301,15 @@ an unpredictable seed.
 | B-tree (degree 4) | O(log n) worst | O(log n) worst | O(log n) worst | — | — | O(n) |
 | B+ tree (maximum 7 keys per node) | O(log n) worst | O(log n) worst | O(log n) worst | — | O(log n + k) | O(n) |
 | Treap | O(log n) expected; O(n) worst | O(log n) expected; O(n) worst | O(log n) expected; O(n) worst | O(log n) expected; O(n) worst | — | O(n) |
+| Zip tree | O(log n) expected; O(n) worst | O(log n) expected; O(n) worst | O(log n) expected; O(n) worst | — | — | O(n) |
 
 An em dash means the API does not provide that operation. Treaps combine a
-binary-search order on keys with a max-heap order on randomized priorities;
-random priorities give expected logarithmic height and updates. See [Aragon
-and Seidel, *Randomized Search Trees*](https://faculty.washington.edu/aragon/pubs/rst96.pdf).
+binary-search order on keys with a max-heap order on randomized priorities.
+Zip trees use geometric ranks and resolve ties in favor of the smaller key;
+the implementation stores ranks in one-byte fields. Both structures have
+expected logarithmic operations. See [Aragon and Seidel, *Randomized Search
+Trees*](https://faculty.washington.edu/aragon/pubs/rst96.pdf) and [Tarjan, Levy,
+and Timmel, *Zip Trees*](https://arxiv.org/abs/1806.06726).
 
 ### Priority queues
 
