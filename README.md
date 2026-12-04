@@ -168,6 +168,11 @@ The X-fast trie handles the full 64-bit key width: membership takes expected
 O(1), predecessor and successor expected O(log log U), and updates expected
 O(log U), using O(n log U) prefix-index space.
 
+The Y-fast trie also supports 1–64-bit universes. It keeps a random 1/log(U)
+sample of keys in the X-fast index and stores each sample's interval in a
+treap. Membership, updates, predecessor/successor, and min/max take expected
+O(log log U) time with O(n) expected space.
+
 Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
 non-empty or in-range preconditions; insertion and update operations return a

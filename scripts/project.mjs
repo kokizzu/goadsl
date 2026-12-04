@@ -1,4 +1,4 @@
-import { access, constants, readdir } from 'node:fs/promises';
+import { access, constants, readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -17,7 +17,10 @@ async function gooseFiles(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) result.push(...await gooseFiles(fullPath));
-    else if (entry.isFile() && entry.name.endsWith('.goose')) result.push(fullPath);
+    else if (entry.isFile() && entry.name.endsWith('.goose')) {
+      const source = await readFile(fullPath, 'utf8');
+      if (/\bfn\s+main\s*\(/.test(source)) result.push(fullPath);
+    }
   }
   return result.sort();
 }
@@ -75,5 +78,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie');
+  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
 }

@@ -105,6 +105,7 @@ implemented features and their primary sources, not outstanding work.
 
 | van Emde Boas integer set | Maintains distinct keys from a bounded universe with O(1) min/max and O(log log U) membership, updates, predecessor, and successor. Cluster nodes are allocated on demand, dense cluster directories use O(U) worst-case space, and the public API caps the universe at 20 bits. | Implemented and tested in Go and Goose | [MIT 6.851 Advanced Data Structures, Lecture 11](https://ocw.mit.edu/courses/6-851-advanced-data-structures-spring-2012/5714d393dbd597b3f070ca4be17341ec_MIT6_851S12_L11.pdf) |
 | X-fast trie | Stores a distinct-key set in prefix hash tables. Membership takes expected O(1), predecessor/successor expected O(log log U), and updates expected O(log U); the index uses O(n log U) space and supports 1–64-bit universes. | Implemented and tested in Go and Goose | [Willard, Log-logarithmic Worst-case Range Queries are Possible in Space Θ(N) (1983)](https://doi.org/10.1016/0020-0190(83)90075-3) |
+| Y-fast trie | Samples keys with probability 1/log(U), indexes samples in an X-fast trie, and stores each interval in a randomized treap. Membership, updates, min/max, predecessor, and successor take expected O(log log U) time and O(n) expected space for 1–64-bit universes. | Implemented and tested in Go and Goose | [Willard, Log-logarithmic Worst-case Range Queries are Possible in Space Θ(N) (1983)](https://doi.org/10.1016/0020-0190(83)90075-3) |
 
 ## Original feature inventory
 
