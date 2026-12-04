@@ -1,7 +1,7 @@
 package stringindex
 
 import (
-	"reflect"
+	"slices"
 	"sort"
 	"testing"
 )
@@ -18,7 +18,7 @@ func TestSuffixTreeBananaAndBoundaries(t *testing.T) {
 	}
 	got, want := index.Occurrences([]byte("ana")), []int{1, 3}
 	sort.Ints(got)
-	if !reflect.DeepEqual(got, want) {
+	if !slices.Equal(got, want) {
 		t.Fatalf("Occurrences(ana) = %v, want %v", got, want)
 	}
 	if start, length, ok := index.LongestRepeatedSubstring(); !ok || start != 1 || length != 3 {
@@ -27,7 +27,7 @@ func TestSuffixTreeBananaAndBoundaries(t *testing.T) {
 	if !index.Contains(nil) || index.Count(nil) != 7 {
 		t.Fatalf("empty pattern should match all seven byte boundaries")
 	}
-	if got, want := index.Occurrences(nil), []int{0, 1, 2, 3, 4, 5, 6}; !reflect.DeepEqual(got, want) {
+	if got, want := index.Occurrences(nil), []int{0, 1, 2, 3, 4, 5, 6}; !slices.Equal(got, want) {
 		t.Fatalf("Occurrences(empty) = %v, want %v", got, want)
 	}
 }
@@ -49,7 +49,7 @@ func TestSuffixTreeEmptyAndHighBytes(t *testing.T) {
 	pattern := []byte{255, 0}
 	got, want := index.Occurrences(pattern), []int{0, 3}
 	sort.Ints(got)
-	if !reflect.DeepEqual(got, want) {
+	if !slices.Equal(got, want) {
 		t.Fatalf("high-byte Occurrences(%v) = %v, want %v", pattern, got, want)
 	}
 	if start, length, ok := index.LongestRepeatedSubstring(); !ok || start != 0 || length != 3 {
@@ -87,7 +87,7 @@ func TestSuffixTreeAgainstNaiveExhaustive(t *testing.T) {
 		}
 		positions := make([]int, 0)
 		for start := 0; start+len(pattern) <= len(text); start++ {
-			if reflect.DeepEqual(text[start:start+len(pattern)], pattern) {
+			if slices.Equal(text[start:start+len(pattern)], pattern) {
 				positions = append(positions, start)
 			}
 		}

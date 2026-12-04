@@ -1,7 +1,7 @@
 package stringindex
 
 import (
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -26,7 +26,7 @@ func TestEertreeOnlinePalindromesAndCounts(t *testing.T) {
 		{Text: "bab", Start: 1, Length: 3, Occurrences: 1},
 		{Text: "ababa", Start: 0, Length: 5, Occurrences: 1},
 	}
-	if got := tree.Palindromes(); !reflect.DeepEqual(got, want) {
+	if got := tree.Palindromes(); !slices.Equal(got, want) {
 		t.Fatalf("Palindromes() = %#v, want %#v", got, want)
 	}
 }
