@@ -12,9 +12,9 @@ fn floyd_add(first: i64, second: i64, result: i64&) -> bool {
     return result != FLOYD_MAX_DISTANCE;
 }
 
-// Writes the row-major all-pairs distance matrix on success. Returns false for
-// invalid input, any negative cycle, or an edge/path outside the supported
-// int64 range. The output is unchanged on failure.
+// Writes the row-major all-pairs distance matrix on success in O(V^3+E) time
+// and O(V^2) space. Returns false for invalid input, any negative cycle, or an
+// edge/path outside the supported int64 range. The output is unchanged on failure.
 fn floyd_warshall(vertex_count: i64, edges: FloydEdge[:], distances: i64[>..]&) -> bool {
     if vertex_count < 0 { return false; }
     if vertex_count == 0 {

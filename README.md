@@ -838,6 +838,46 @@ and [Gabow's path-based DFS algorithm](https://doi.org/10.1016/S0020-0190(00)000
 Run `make go-test-scc`, `make goose-test-scc`, `make go-bench-scc`, and
 `make goose-bench-scc` for the paired checks and benchmarks.
 
+### All-pairs shortest paths
+
+Floyd–Warshall and Johnson are checked on the same deterministic, simple
+directed graphs. Both workloads have 256 vertices and a directed ring; sparse
+adds arcs to 2,048 total, while dense adds arcs to 12,288 total. Edge weights
+include negative values but have no negative cycles: each edge is a positive
+reduced cost plus a vertex-potential difference. The complete distance matrices
+are compared before timing, and fixed edge-list checksums guard against fixture
+drift across Go and Goose. Matrix allocation and algorithm workspace are
+included. Go reports memory allocations. Values are medians [minimum–maximum]
+from three one-second samples in ns/call. Goose is compiled ahead of time with
+`goose build -O2`.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Timings compare the algorithms within each language; absolute Go and
+Goose results are not a direct language ranking.
+
+| Graph | Method | Go median ns/call [min–max] | Go B/op | Go allocs/op | Goose median ns/call [min–max] |
+|---|---|---:|---:|---:|---:|
+| Sparse (V=256, E=2,048) | Floyd–Warshall | 30,942,327 [28,828,537–31,631,636] | 530,818 | 257 | 35,257,105 [30,653,523–36,125,889] |
+| Sparse (V=256, E=2,048) | Johnson | 16,396,005 [16,305,940–17,625,176] | 6,500,765 | 6,069 | 10,282,983 [10,037,395–10,329,182] |
+| Dense (V=256, E=12,288) | Floyd–Warshall | 30,162,939 [29,711,163–31,140,539] | 530,816 | 257 | 41,146,100 [37,227,149–43,644,071] |
+| Dense (V=256, E=12,288) | Johnson | 30,382,591 [30,162,166–31,784,968] | 10,903,166 | 7,696 | 21,021,274 [20,746,095–21,142,937] |
+
+| Algorithm | Time | Space (including output) |
+|---|---|---|
+| Floyd–Warshall | O(V³ + E) | O(V²) |
+| Johnson | O(VE + V(V+E) log E) | O(V² + E) |
+
+Here V and E are the vertex and arc counts. Johnson first runs Bellman–Ford to
+compute potentials, then runs Dijkstra from every source; its full distance
+matrix uses O(V²) space. Floyd–Warshall has predictable O(V³) work and is a
+strong fit for dense graphs, while Johnson uses less work for sparse graphs.
+On these fixtures, Go Johnson leads on sparse input and Floyd–Warshall is
+slightly faster on dense input; the ranges overlap there. Goose Johnson is
+faster on both fixtures. See [Floyd's original all-pairs recurrence](https://doi.org/10.1145/367766.368168)
+and [Johnson's sparse-graph algorithm](https://doi.org/10.1145/321992.321993). Run `make go-test-apsp`,
+`make goose-test-apsp`, `make go-bench-apsp`, and `make goose-bench-apsp` for the
+shared correctness checks and benchmarks.
+
 ## Checks
 
 The Makefile is the command entry point:

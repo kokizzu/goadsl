@@ -9,7 +9,7 @@ import "math"
 // weight. The sentinel is reserved, so an edge or candidate path whose exact
 // distance is math.MaxInt64 returns ErrDistanceOverflow; checked additions
 // outside the int64 range do too. Invalid input and errors return a nil matrix.
-// It uses O(V³) time and O(V²) space.
+// It uses O(V³+E) time and O(V²) space.
 func FloydWarshall(vertexCount int, edges []WeightedEdge) ([][]int64, error) {
 	if vertexCount < 0 {
 		return nil, ErrInvalidVertexCount

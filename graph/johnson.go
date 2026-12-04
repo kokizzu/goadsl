@@ -10,7 +10,7 @@ import (
 // Unreachable pairs use math.MaxInt64. Distances whose exact value is
 // math.MaxInt64 or whose required relaxation/reweighting exceeds int64 return
 // ErrDistanceOverflow. It uses Bellman-Ford reweighting followed by one
-// Dijkstra run per source, with O(VE + V(V+E)log V) time and O(V²+E) space.
+// Dijkstra run per source, with O(VE + V(V+E)log E) time and O(V²+E) space.
 func Johnson(vertexCount int, edges []WeightedEdge) ([][]int64, error) {
 	if vertexCount < 0 {
 		return nil, ErrInvalidVertexCount

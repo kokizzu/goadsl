@@ -51,9 +51,9 @@ fn johnson_heap_pop(heap: Candidate[>..]&) -> Candidate {
     return result;
 }
 
-// Produces an n-by-n row-major distance matrix. Returns false for invalid
-// endpoints, negative cycles, or distances outside the supported int64 range.
-// The output changes only after all source searches succeed.
+// Produces an n-by-n row-major distance matrix in O(VE+V(V+E)log E) time and
+// O(V^2+E) space. Returns false for invalid endpoints, negative cycles, or
+// distances outside the supported int64 range. Output changes only on success.
 fn johnson(vertex_count: i64, edges: WeightedEdge[:], distances: i64[>..]&) -> bool {
     if vertex_count < 0 { return false; }
     if vertex_count == 0 {
