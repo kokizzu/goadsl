@@ -52,9 +52,10 @@ local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
 selection, searching, suffix-array construction, hash maps, priority queues,
 integer predecessor sets, minimum spanning forests, ordered maps, static range
-quantiles, static range minimum queries, point-to-point shortest paths,
-K-shortest loopless routes, two edge-disjoint routes, strongly connected components, and maximum flow. More
-categories will be added as their workloads are defined and verified.
+quantiles, static range minimum queries, exact byte-pattern search, point-to-point
+shortest paths, K-shortest loopless routes, two edge-disjoint routes, strongly
+connected components, and maximum flow. More categories will be added as their
+workloads are defined and verified.
 
 ### Sorting
 
@@ -253,6 +254,43 @@ Worst-case operation cost and auxiliary storage for the same searching category:
 | Lower bound plus equality check | O(log n) | O(1) |
 | Jump search | O(√n) | O(1) |
 | Interpolation search | O(n) worst case; O(log log n) expected for uniform keys | O(1) |
+
+### Exact byte-pattern search
+
+Each search returns every byte offset, including overlaps. The Go and Goose
+implementations receive the same deterministic fixtures: 262,144 SplitMix64
+bytes with a 17-byte pattern inserted twice, and 32,768 repeated `a` bytes with
+a 64-byte `a` pattern, which exercises overlapping matches. Pattern preprocessing
+is outside the timed region; result offsets are checked against the fixed expected
+offsets before timing, and Goose checks every measured result. The Go timings are
+three 200 ms `go test` samples; Goose is ahead-of-time compiled with `goose build
+-O2` and uses three 200 ms samples per algorithm and fixture.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Timings are median ns/search with the minimum and maximum of three samples.
+Run with `make go-bench-pattern-search` and `make goose-bench-pattern-search`.
+
+| Fixture | Algorithm | Go median ns/search [min–max] | Goose median ns/search [min–max] |
+|---|---|---:|---:|
+| Random bytes, N=262,144, M=17 | KMP | 399,645 [393,525–409,766] | 210,115 [198,249–212,173] |
+| Random bytes, N=262,144, M=17 | Boyer–Moore | 47,341 [46,547–47,409] | 52,818 [52,642–53,279] |
+| Periodic overlaps, N=32,768, M=64 | KMP | 257,142 [239,522–300,604] | 48,417 [45,964–57,128] |
+| Periodic overlaps, N=32,768, M=64 | Boyer–Moore | 1,928,858 [1,865,078–1,966,784] | 1,441,153 [1,420,402–1,444,850] |
+
+Preprocessing time and auxiliary space (excluding returned match offsets):
+
+| Algorithm | Pattern setup | Find-all worst-case time | Auxiliary space |
+|---|---:|---:|---:|
+| KMP | O(m) | O(n + k) | O(m) |
+| Boyer–Moore (bad-character + good-suffix; no Galil rule) | O(m + σ) | O(nm + k) | O(m + σ) |
+
+Here `n` is text length, `m` is pattern length, `k` is the number of matches,
+and `σ = 256` for byte patterns. KMP's bound follows its linear-time prefix
+matching construction in the [original KMP paper](https://www.cin.ufpe.br/~paguso/courses/if767/bib/KMP_1977.pdf).
+Boyer–Moore often skips much of a high-entropy text, as the random-byte fixture
+shows, but this implementation does not use the Galil rule, so periodic inputs
+with many overlapping matches can trigger repeated comparisons. See the
+[original Boyer–Moore paper](https://www.cs.utexas.edu/~moore/publications/fstrpos.pdf).
 
 ### Suffix-array construction
 
