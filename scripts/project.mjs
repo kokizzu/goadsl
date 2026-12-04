@@ -44,6 +44,13 @@ if (operation === 'go-test') {
   run('go', ['test', './...']);
 } else if (operation === 'go-vet') {
   run('go', ['vet', './...']);
+} else if (operation === 'go-bench-sort') {
+  run('go', [
+    'test', '-run=^$', '-bench=^BenchmarkSortComparison$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './algorithms',
+  ]);
+} else if (operation === 'go-version') {
+  run('go', ['version']);
 } else if (operation === 'goose-test') {
   const compiler = await gooseCompiler();
   const files = await gooseFiles(path.join(root, 'goose'));
@@ -58,5 +65,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie');
+  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie');
 }

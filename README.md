@@ -39,6 +39,60 @@ implementations.
 
 This table is updated as implementations and matching tests are completed.
 
+## Algorithm and data-structure comparisons
+
+Comparisons are grouped by operation category so alternatives have the same
+input and workload. Each category reports its operation complexity alongside
+local measurements. Results are reference measurements for this machine and
+toolchain, not universal rankings. The sorting comparison is currently the
+first measured category; further categories will be added as their workloads
+are defined and verified.
+
+### Sorting
+
+Median elapsed time per sort for 4,096 `int64` values. Inputs are deterministic:
+full-range random values, ascending values, descending values, and duplicate-
+heavy values drawn from 32 distinct integers. Copying the input back before
+each iteration is outside the timed region. Each value is the median of three
+200 ms benchmark samples, reported in ns/op. A sorted-order preflight runs
+before timing; package tests validate outputs and stability where promised.
+
+Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These are Go results;
+the matching Goose sort implementations are not included in these timings. Run
+the same Go comparison with `make go-bench-sort`.
+
+| Algorithm | Random | Sorted | Reverse | 32-value duplicates |
+|---|---:|---:|---:|---:|
+| Go `slices.Sort` baseline | 142,344 | 2,708 | 3,937 | 24,078 |
+| Signed 64-bit LSD radix | 127,609 | 119,148 | 110,571 | 85,502 |
+| Pattern-defeating quicksort | 218,336 | 9,172 | 10,692 | 81,353 |
+| Introspective three-way quicksort | 262,530 | 557,024 | 375,176 | 84,711 |
+| TimSort run merge | 268,571 | 9,869 | 12,119 | 190,566 |
+| Stable merge sort | 290,735 | 120,964 | 123,495 | 223,609 |
+| Heap sort | 366,929 | 297,553 | 269,295 | 357,400 |
+| Shell sort | 329,109 | 98,699 | 129,203 | 207,247 |
+| Comb sort | 364,694 | 223,310 | 246,309 | 253,601 |
+| Stable in-place merge sort | 707,655 | 19,092 | 193,160 | 510,768 |
+| Insertion sort | 1,278,834 | 4,618 | 2,436,610 | 1,161,835 |
+| Cocktail sort | 13,073,246 | 11,786 | 16,643,010 | 12,341,186 |
+
+Worst-case operation cost and auxiliary storage for the same sorting category:
+
+| Algorithm | Worst-case time | Extra space | Stable |
+|---|---:|---:|:---:|
+| Go `slices.Sort` baseline | O(n log n) | O(log n) stack | No |
+| Insertion sort | O(n²) | O(1) | Yes |
+| Cocktail sort | O(n²) | O(1) | Yes |
+| Comb sort | O(n²) | O(1) | No |
+| Shell sort (Ciura gaps) | O(n²) | O(log n) gap list | No |
+| Heap sort | O(n log n) | O(1) | No |
+| Introspective three-way quicksort | O(n log n) | O(log n) stack | No |
+| Pattern-defeating quicksort | O(n log n) | O(log n) stack | No |
+| TimSort run merge | O(n log n) | O(n) | Yes |
+| Stable merge sort | O(n log n) | O(n) | Yes |
+| Stable in-place merge sort | O(n log² n) | O(1) | Yes |
+| Signed 64-bit LSD radix | O(p(n + 256)), p ≤ 8 | O(n + 256) | Yes |
+
 The integer predecessor set also includes a van Emde Boas implementation in
 Go and Goose. It supports 1–20-bit universes with O(1) minimum/maximum and
 O(log log U) membership, insertion, deletion, predecessor, and successor; its
