@@ -28,6 +28,7 @@ implementations.
 <tr><td>Double-ended priority queues</td><td>Go + Goose</td><td>Generic min-max heap with O(1) minimum and maximum access, O(log n) insertion and deletion at either end, and O(n) bottom-up construction.</td></tr>
 <tr><td>Collections</td><td>Go + Goose</td><td>Deque and queue; binary and generic d-ary min-heaps (d ≥ 2); Fibonacci heap with amortized O(1) decrease-key and O(log n) pop/delete; pairing heap with decrease-key handles; monotone radix heap; Fenwick prefix/range aggregates; segment, persistent, and lazy segment trees; Segment Tree Beats for range clamps and min/max; implicit treap for indexed edits, reversals, and folds; disjoint sparse table for O(1) ordered folds; Fischer–Heun RMQ with linear storage and O(1) queries; wavelet matrix for access, quantiles, and counts; segmented vector; unrolled, linked, and circular lists.</td></tr>
 <tr><td>Bitwise indexes</td><td>Go + Goose</td><td>Binary XOR trie for configurable 1–64-bit unsigned multisets, with insertion, deletion, counts, min/max XOR queries, and zero-based kth selection.</td></tr>
+<tr><td>Succinct sequences</td><td>Go + Goose</td><td>Static Elias–Fano encoding for nondecreasing <code>uint64</code> sequences, with constant-time indexed access and logarithmic lower-bound and predecessor queries.</td></tr>
 <tr>
 <td rowspan="3">Ordered maps</td>
 <td>Go + Goose</td>

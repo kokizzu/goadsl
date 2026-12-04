@@ -810,6 +810,8 @@ if (operation === 'go-test') {
   }
 } else if (operation === 'go-test-wavelet-matrix') {
   run('go', ['test', '-run=^TestWaveletMatrix', './collections']);
+} else if (operation === 'go-test-elias-fano') {
+  run('go', ['test', '-run=^TestEliasFano', './collections']);
 } else if (operation === 'go-bench-wavelet-matrix') {
   run('go', [
     'test', '-run=^TestWaveletMatrix', '-bench=^BenchmarkWaveletMatrixQueries$', '-benchmem',

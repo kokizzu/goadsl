@@ -55,6 +55,12 @@ if (operation === 'state') {
   if (behind === 0) throw new Error('master is already current with origin/master');
   git(['merge', '--ff-only', 'origin/master'], { stdio: 'inherit' });
   status();
+} else if (operation === 'diff') {
+  verifyPrimary();
+  const staged = git(['diff', '--cached']);
+  const unstaged = git(['diff']);
+  console.log(`Staged changes:\n${staged || '(none)'}`);
+  console.log(`Unstaged changes:\n${unstaged || '(none)'}`);
 } else if (operation === 'stage') {
   verifyPrimary();
   let paths = process.argv.slice(3).filter(Boolean).flatMap((item) => item.split(',')).filter(Boolean);
@@ -113,5 +119,5 @@ if (operation === 'state') {
   git(['push'], { stdio: 'inherit' });
   status();
 } else {
-  throw new Error('Usage: make repo-state | repo-fetch | repo-pull | repo-stage PATHS=... | repo-review | repo-commit MESSAGE=... | repo-push');
+  throw new Error('Usage: make repo-state | repo-fetch | repo-pull | repo-diff | repo-stage PATHS=... | repo-review | repo-commit MESSAGE=... | repo-push');
 }

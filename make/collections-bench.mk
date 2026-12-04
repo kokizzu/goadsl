@@ -11,6 +11,17 @@ goose-bench-priority-queues:
 
 .PHONY: go-bench-ordered-sets go-bench-static-rmq go-bench-wavelet-matrix go-format-binary-xor-trie go-format-fibonacci-heap go-format-fischer-heun-rmq go-format-min-max-heap go-format-ordered-sets go-format-pairing-heap go-format-rank-select go-format-segment-tree-beats go-format-static-rmq go-format-van-emde-boas go-format-wavelet-matrix go-format-x-fast-trie go-format-y-fast-trie go-test-static-rmq go-test-wavelet-matrix goose-bench-ordered-sets goose-bench-static-rmq goose-bench-wavelet-matrix goose-test-static-rmq goose-test-van-emde-boas goose-test-wavelet-matrix goose-test-x-fast-trie goose-test-y-fast-trie
 
+.PHONY: go-format-elias-fano go-test-elias-fano goose-test-elias-fano
+
+go-format-elias-fano:
+	node scripts/format-go.mjs collections/elias_fano.go collections/elias_fano_test.go
+
+go-test-elias-fano:
+	node scripts/project.mjs go-test-elias-fano
+
+goose-test-elias-fano:
+	node scripts/project.mjs goose-run goose/collections/elias_fano.goose
+
 go-format-segment-tree-beats:
 	node scripts/format-go.mjs collections/segment_tree_beats.go collections/segment_tree_beats_test.go
 
