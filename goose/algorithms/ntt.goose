@@ -96,6 +96,80 @@ fn ntt998244353_convolution(left: u32[:], right: u32[:], output: u32[>..]&) -> b
     return true;
 }
 
+fn ntt998244353_series_derivative(coefficients: u32[:], output: u32[>..]&) {
+    output = [];
+    if coefficients.len < 2 { return; }
+    for degree in 1..coefficients.len {
+        let scalar = (degree as! u64 % NTT998244353_MOD) as! u32;
+        output.push(ntt998244353_multiply((coefficients[degree] % NTT998244353_MOD) as! u32, scalar));
+    }
+}
+
+fn ntt998244353_series_integral_fits(length: i64) -> bool {
+    return length >= 0 && (length as! u64) < NTT998244353_MOD;
+}
+
+fn ntt998244353_series_integral(coefficients: u32[:], output: u32[>..]&) -> bool {
+    output = [];
+    if !ntt998244353_series_integral_fits(coefficients.len) { return false; }
+    output.push(0);
+    var inverses: u32[>..] = [];
+    for _ in (coefficients.len + 1) { inverses.push(0); }
+    if coefficients.len > 0 { inverses[1] = 1; }
+    for degree in coefficients.len {
+        let denominator = degree + 1;
+        if denominator > 1 {
+            let denominator_u64 = denominator as! u64;
+            let remainder = (NTT998244353_MOD % denominator_u64) as! i64;
+            let product = (NTT998244353_MOD / denominator_u64) * inverses[remainder] % NTT998244353_MOD;
+            inverses[denominator] = ((NTT998244353_MOD - product) % NTT998244353_MOD) as! u32;
+        }
+        let coefficient = (coefficients[degree] % NTT998244353_MOD) as! u32;
+        output.push(ntt998244353_multiply(coefficient, inverses[denominator]));
+    }
+    return true;
+}
+
+// Newton iteration doubles the known precision using B <- B * (2 - A*B).
+// The 2^22 limit keeps each intermediate linear convolution within the NTT's
+// maximum transform length of 2^23.
+fn ntt998244353_series_inverse(coefficients: u32[:], requested_length: i64, output: u32[>..]&) -> bool {
+    output = [];
+    if requested_length < 0 || requested_length > 4194304 { return false; }
+    if requested_length == 0 { return true; }
+    if coefficients.len == 0 || coefficients[0] % NTT998244353_MOD == 0 { return false; }
+
+    output.push(ntt998244353_power(coefficients[0] % NTT998244353_MOD, NTT998244353_MOD - 2) as! u32);
+    while output.len < requested_length {
+        var next_length = output.len * 2;
+        if next_length > requested_length { next_length = requested_length; }
+        var prefix_length = coefficients.len;
+        if prefix_length > next_length { prefix_length = next_length; }
+        var prefix: u32[>..] = [];
+        for index in prefix_length {
+            prefix.push((coefficients[index] % NTT998244353_MOD) as! u32);
+        }
+
+        var product: u32[>..] = [];
+        if !ntt998244353_convolution(prefix, output, product) { return false; }
+        var correction: u32[>..] = [];
+        for index in next_length {
+            var value: u64 = 0;
+            if index < product.len { value = product[index]; }
+            if index == 0 {
+                correction.push(((2 + NTT998244353_MOD - value) % NTT998244353_MOD) as! u32);
+            } else {
+                correction.push(((NTT998244353_MOD - value) % NTT998244353_MOD) as! u32);
+            }
+        }
+        var updated: u32[>..] = [];
+        if !ntt998244353_convolution(output, correction, updated) { return false; }
+        output = [];
+        for index in next_length { output.push(updated[index]); }
+    }
+    return true;
+}
+
 fn ntt998244353_schoolbook(left: u32[:], right: u32[:]) -> u32[>..] {
     var result: u32[>..] = [];
     if left.len == 0 || right.len == 0 { return result; }
@@ -119,6 +193,23 @@ fn ntt998244353_check(left: u32[:], right: u32[:]) {
     for index in want.len { assert(got[index] == want[index]); }
 }
 
+fn ntt998244353_series_check_inverse(coefficients: u32[:], length: i64) {
+    var inverse: u32[>..] = [];
+    assert(ntt998244353_series_inverse(coefficients, length, inverse));
+    var prefix: u32[>..] = [];
+    var prefix_length = coefficients.len;
+    if prefix_length > inverse.len { prefix_length = inverse.len; }
+    for index in prefix_length { prefix.push(coefficients[index]); }
+    var product: u32[>..] = [];
+    assert(ntt998244353_convolution(prefix, inverse, product));
+    for degree in inverse.len {
+        var value: u32 = 0;
+        if degree < product.len { value = product[degree]; }
+        if degree == 0 { assert(value == 1); }
+        else { assert(value == 0); }
+    }
+}
+
 fn ntt998244353_test_random(state: u64&) -> u64 {
     state += 0x9e3779b97f4a7c15;
     var value = state;
@@ -135,6 +226,55 @@ fn main() {
     assert(ntt998244353_convolution(left, right, got) && got.len == expected.len);
     for index in expected.len { assert(got[index] == expected[index]); }
     ntt998244353_check(left, right);
+
+    let series: u32[>..] = [7, 2, 3, 998244357];
+    var derivative: u32[>..] = [];
+    ntt998244353_series_derivative(series, derivative);
+    let derivative_expected: u32[>..] = [2, 6, 12];
+    assert(derivative.len == derivative_expected.len);
+    for index in derivative.len { assert(derivative[index] == derivative_expected[index]); }
+    var integral: u32[>..] = [];
+    assert(ntt998244353_series_integral(derivative, integral));
+    let integral_expected: u32[>..] = [0, 2, 3, 4];
+    assert(integral.len == integral_expected.len);
+    for index in integral.len { assert(integral[index] == integral_expected[index]); }
+    let inverse_series: u32[>..] = [1, 1];
+    var inverse_expected: u32[>..] = [1, 998244352, 1, 998244352, 1, 998244352, 1, 998244352];
+    var inverse: u32[>..] = [];
+    assert(ntt998244353_series_inverse(inverse_series, 8, inverse));
+    assert(inverse.len == inverse_expected.len);
+    for index in inverse.len { assert(inverse[index] == inverse_expected[index]); }
+    ntt998244353_series_check_inverse(inverse_series, 8);
+    let constant_series: u32[>..] = [2];
+    ntt998244353_series_check_inverse(constant_series, 4);
+    let no_series: u32[>..] = [];
+    assert(!ntt998244353_series_inverse(no_series, 2, inverse));
+    let zero_constant: u32[>..] = [0, 1];
+    assert(!ntt998244353_series_inverse(zero_constant, 2, inverse));
+    assert(!ntt998244353_series_inverse(inverse_series, -1, inverse));
+    assert(!ntt998244353_series_inverse(inverse_series, 4194305, inverse));
+    assert(ntt998244353_series_integral_fits(998244352));
+    assert(!ntt998244353_series_integral_fits(998244353));
+
+    var series_state: u64 = 20261205;
+    for trial in 300 {
+        var random_series: u32[>..] = [];
+        let input_length = (ntt998244353_test_random(series_state) % 100) as! i64;
+        for _ in input_length { random_series.push(ntt998244353_test_random(series_state) as! u32); }
+        if random_series.len == 0 { random_series.push(1); }
+        if random_series[0] % NTT998244353_MOD == 0 { random_series[0] = 1; }
+        var random_derivative: u32[>..] = [];
+        ntt998244353_series_derivative(random_series, random_derivative);
+        var random_integral: u32[>..] = [];
+        assert(ntt998244353_series_integral(random_derivative, random_integral));
+        assert(random_integral.len == random_series.len);
+        for degree in random_series.len {
+            if degree == 0 { assert(random_integral[degree] == 0); }
+            else { assert(random_integral[degree] == (random_series[degree] % NTT998244353_MOD) as! u32); }
+        }
+        let output_length = (ntt998244353_test_random(series_state) % 128 + 1) as! i64;
+        ntt998244353_series_check_inverse(random_series, output_length);
+    }
 
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
@@ -161,5 +301,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT convolution modulo 998244353: ok");
+    print("Goose NTT convolution and formal power series modulo 998244353: ok");
 }
