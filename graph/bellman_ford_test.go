@@ -4,7 +4,7 @@ import (
 	"errors"
 	"math"
 	"math/rand"
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -22,11 +22,11 @@ func TestBellmanFordWithNegativeEdgesAndPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantDistance := []int64{0, 4, 2, 5, math.MaxInt64, math.MaxInt64}
-	if !reflect.DeepEqual(distance, wantDistance) {
+	if !slices.Equal(distance, wantDistance) {
 		t.Fatalf("distances = %v, want %v", distance, wantDistance)
 	}
 	path, ok := Path(distance, previous, 0, 3)
-	if !ok || !reflect.DeepEqual(path, []int{0, 1, 2, 3}) {
+	if !ok || !slices.Equal(path, []int{0, 1, 2, 3}) {
 		t.Fatalf("path = %v, %v", path, ok)
 	}
 	if _, ok := Path(distance, previous, 0, 5); ok {
@@ -51,7 +51,7 @@ func TestBellmanFordDetectsOnlyReachableNegativeCycles(t *testing.T) {
 		{{To: 3, Weight: -2}},
 		{{To: 2, Weight: 1}},
 	}
-	if distance, _, err := BellmanFord(disconnectedCycle, 0); err != nil || !reflect.DeepEqual(distance, []int64{0, 5, math.MaxInt64, math.MaxInt64}) {
+	if distance, _, err := BellmanFord(disconnectedCycle, 0); err != nil || !slices.Equal(distance, []int64{0, 5, math.MaxInt64, math.MaxInt64}) {
 		t.Fatalf("disconnected cycle result = %v, %v", distance, err)
 	}
 	if _, _, err := BellmanFord([][]Edge{{{To: 0, Weight: -1}}}, 0); !errors.Is(err, ErrNegativeCycle) {

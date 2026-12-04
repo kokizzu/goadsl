@@ -3,7 +3,7 @@ package spatial
 import (
 	"math"
 	"math/rand"
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -118,7 +118,7 @@ func TestRTreeCopiesRectanglesAndReturnsStableIDs(t *testing.T) {
 	}
 	got[0].Bounds.Minimum[0] = 500
 	again, err := tree.Search(query)
-	if err != nil || len(again) != 1 || !reflect.DeepEqual(again[0].Bounds.Minimum, []float64{1, 2}) {
+	if err != nil || len(again) != 1 || !slices.Equal(again[0].Bounds.Minimum, []float64{1, 2}) {
 		t.Fatalf("Search after result mutation = %+v, %v", again, err)
 	}
 }
@@ -211,7 +211,7 @@ func checkRTreeNode[T any](t *testing.T, tree *RTree[T], node *rtreeNode[T], roo
 			t.Fatalf("invalid child parent link: parent=%p child=%p child.parent=%p slot=%d node.leaf=%v count=%d", node, entry.child, entry.child.parent, i, node.leaf, len(node.entries))
 		}
 		childBounds := checkRTreeNode(t, tree, entry.child, false, depth+1, leafDepth, seen)
-		if !reflect.DeepEqual(childBounds, entry.bounds) {
+		if !slices.Equal(childBounds.Minimum, entry.bounds.Minimum) || !slices.Equal(childBounds.Maximum, entry.bounds.Maximum) {
 			t.Fatalf("child bounds = %+v, parent entry = %+v", childBounds, entry.bounds)
 		}
 		if i == 0 {

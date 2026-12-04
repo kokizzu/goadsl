@@ -2,7 +2,7 @@ package graph
 
 import (
 	"math"
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -20,11 +20,11 @@ func TestDijkstraAndPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantDistance := []int64{0, 2, 5, 6, 7, math.MaxInt64}
-	if !reflect.DeepEqual(distance, wantDistance) {
+	if !slices.Equal(distance, wantDistance) {
 		t.Fatalf("distances = %v, want %v", distance, wantDistance)
 	}
 	path, ok := Path(distance, previous, 0, 4)
-	if !ok || !reflect.DeepEqual(path, []int{0, 1, 4}) {
+	if !ok || !slices.Equal(path, []int{0, 1, 4}) {
 		t.Fatalf("path = %v, %v", path, ok)
 	}
 	if _, ok := Path(distance, previous, 0, 5); ok {

@@ -2,7 +2,7 @@ package collections
 
 import (
 	"math/rand"
-	"reflect"
+	"slices"
 	"sort"
 	"testing"
 )
@@ -23,7 +23,7 @@ func TestDequeWrapGrowAndClear(t *testing.T) {
 	deque.PushFront(-1)
 	deque.PushBack(16)
 	want := []int{-1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
-	if got := dequeValues(&deque); !reflect.DeepEqual(got, want) {
+	if got := dequeValues(&deque); !slices.Equal(got, want) {
 		t.Fatalf("deque values = %v, want %v", got, want)
 	}
 	for _, value := range want {
@@ -111,7 +111,7 @@ func TestUnrolledListMatchesSlice(t *testing.T) {
 			}
 			want = append(want[:index], want[index+1:]...)
 		}
-		if list.Len() != len(want) || !reflect.DeepEqual(list.Values(), want) {
+		if list.Len() != len(want) || !slices.Equal(list.Values(), want) {
 			t.Fatalf("step %d: values %v, want %v", step, list.Values(), want)
 		}
 		for block := list.head; block != nil; block = block.next {
@@ -130,10 +130,10 @@ func TestLinkedListInsertRemoveAndMove(t *testing.T) {
 	list.PushBack(2)
 	list.PushFront(1)
 	list.PushBack(4)
-	if !list.Insert(2, 3) || !reflect.DeepEqual(list.Values(), []int{1, 2, 3, 4}) {
+	if !list.Insert(2, 3) || !slices.Equal(list.Values(), []int{1, 2, 3, 4}) {
 		t.Fatalf("insert result: %v", list.Values())
 	}
-	if !list.MoveToFront(2) || !reflect.DeepEqual(list.Values(), []int{3, 1, 2, 4}) {
+	if !list.MoveToFront(2) || !slices.Equal(list.Values(), []int{3, 1, 2, 4}) {
 		t.Fatalf("move front result: %v", list.Values())
 	}
 	if got, ok := list.Remove(2); !ok || got != 2 {
@@ -155,10 +155,10 @@ func TestCircularListRotationAndRemoval(t *testing.T) {
 	list.PushBack(1)
 	list.PushBack(2)
 	list.PushBack(3)
-	if !list.RotateForward() || !reflect.DeepEqual(list.Values(), []int{2, 3, 1}) {
+	if !list.RotateForward() || !slices.Equal(list.Values(), []int{2, 3, 1}) {
 		t.Fatalf("forward rotation = %v", list.Values())
 	}
-	if !list.RotateBackward() || !reflect.DeepEqual(list.Values(), []int{1, 2, 3}) {
+	if !list.RotateBackward() || !slices.Equal(list.Values(), []int{1, 2, 3}) {
 		t.Fatalf("backward rotation = %v", list.Values())
 	}
 	if got, ok := list.PopBack(); !ok || got != 3 {
@@ -180,7 +180,7 @@ func TestSinglyLinkedListMutationAndReuse(t *testing.T) {
 	list.PushBack("b")
 	list.PushFront("a")
 	list.PushBack("d")
-	if !list.Insert(2, "c") || !reflect.DeepEqual(list.Values(), []string{"a", "b", "c", "d"}) {
+	if !list.Insert(2, "c") || !slices.Equal(list.Values(), []string{"a", "b", "c", "d"}) {
 		t.Fatalf("insert result: %v", list.Values())
 	}
 	if got, ok := list.Remove(2); !ok || got != "c" {
@@ -205,13 +205,13 @@ func TestCircularSinglyListRotationsAndEnds(t *testing.T) {
 	list.PushBack(1)
 	list.PushBack(2)
 	list.PushFront(0)
-	if !reflect.DeepEqual(list.Values(), []int{0, 1, 2}) || list.tail.next != list.head {
+	if !slices.Equal(list.Values(), []int{0, 1, 2}) || list.tail.next != list.head {
 		t.Fatalf("initial ring = %v", list.Values())
 	}
-	if !list.RotateForward() || !reflect.DeepEqual(list.Values(), []int{1, 2, 0}) {
+	if !list.RotateForward() || !slices.Equal(list.Values(), []int{1, 2, 0}) {
 		t.Fatalf("forward rotation = %v", list.Values())
 	}
-	if !list.RotateBackward() || !reflect.DeepEqual(list.Values(), []int{0, 1, 2}) {
+	if !list.RotateBackward() || !slices.Equal(list.Values(), []int{0, 1, 2}) {
 		t.Fatalf("backward rotation = %v", list.Values())
 	}
 	if got, ok := list.PopBack(); !ok || got != 2 || list.tail.next != list.head {

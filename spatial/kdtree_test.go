@@ -4,7 +4,7 @@ import (
 	"math"
 	"math/bits"
 	"math/rand"
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -73,7 +73,7 @@ func TestKDTreeCopiesInputsAndQueryResults(t *testing.T) {
 	}
 	coordinates[0] = 99
 	nearest, _, found, err := tree.Nearest([]float64{1, 2})
-	if err != nil || !found || !reflect.DeepEqual(nearest.Coordinates, []float64{1, 2}) {
+	if err != nil || !found || !slices.Equal(nearest.Coordinates, []float64{1, 2}) {
 		t.Fatalf("Nearest after input mutation = %+v, %v, %v", nearest, found, err)
 	}
 	nearest.Coordinates[0] = 99

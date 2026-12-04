@@ -4,7 +4,7 @@ import (
 	"errors"
 	"math"
 	"math/rand"
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -27,10 +27,10 @@ func TestJohnsonAllPairsWithNegativeEdges(t *testing.T) {
 		{math.MaxInt64, 4, 0, -1},
 		{math.MaxInt64, 5, 8, 0},
 	}
-	if !reflect.DeepEqual(got, want) {
+	if !slices.EqualFunc(got, want, func(first, second []int64) bool { return slices.Equal(first, second) }) {
 		t.Fatalf("all-pairs distances = %v, want %v", got, want)
 	}
-	if empty, err := Johnson(0, nil); err != nil || !reflect.DeepEqual(empty, [][]int64{}) {
+	if empty, err := Johnson(0, nil); err != nil || empty == nil || len(empty) != 0 {
 		t.Fatalf("empty graph = %v, %v", empty, err)
 	}
 }

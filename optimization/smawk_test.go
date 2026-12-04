@@ -3,7 +3,7 @@ package optimization
 import (
 	"errors"
 	"math/rand"
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -28,7 +28,7 @@ func TestSMAWKRowMinimaTieAndGenericValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []int{0, 0, 1, 2, 4}
-	if !reflect.DeepEqual(got, want) {
+	if !slices.Equal(got, want) {
 		t.Fatalf("SMAWKRowMinima() = %v; want %v", got, want)
 	}
 }
@@ -102,7 +102,7 @@ func TestSMAWKRowMinimaEmptyAndInvalidInputs(t *testing.T) {
 	if got, err := SMAWKRowMinima(0, 4, []int(nil), value, less); err != nil || len(got) != 0 {
 		t.Fatalf("zero rows = %v, %v; want empty, nil", got, err)
 	}
-	if got, err := SMAWKRowMinima(3, 0, []int(nil), value, less); err != nil || !reflect.DeepEqual(got, []int{-1, -1, -1}) {
+	if got, err := SMAWKRowMinima(3, 0, []int(nil), value, less); err != nil || !slices.Equal(got, []int{-1, -1, -1}) {
 		t.Fatalf("zero columns = %v, %v; want [-1 -1 -1], nil", got, err)
 	}
 	if _, err := SMAWKRowMinima(-1, 2, []int(nil), value, less); !errors.Is(err, ErrSMAWKInvalidDimensions) {

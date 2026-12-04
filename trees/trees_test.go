@@ -2,7 +2,7 @@ package trees
 
 import (
 	"math/rand"
-	"reflect"
+	"slices"
 	"sort"
 	"testing"
 )
@@ -85,7 +85,7 @@ func TestSplayTreeMutationsMaintainOrderAndParents(t *testing.T) {
 				t.Fatalf("entry %d value = %q, want %q", entry.Key, entry.Value, want[entry.Key])
 			}
 		}
-		if !reflect.DeepEqual(gotKeys, keys) {
+		if !slices.Equal(gotKeys, keys) {
 			t.Fatalf("in-order keys = %v, want %v", gotKeys, keys)
 		}
 		if len(keys) != 0 {
