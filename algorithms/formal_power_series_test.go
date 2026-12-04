@@ -135,3 +135,98 @@ func TestFormalPowerSeriesErrorsAndNormalization(t *testing.T) {
 		t.Fatalf("normalized inverse = %v, %v; want [1 998244352], nil", got, err)
 	}
 }
+
+func TestFormalPowerSeriesLogAndExpFixtures(t *testing.T) {
+	logarithm, err := LogSeries998244353([]uint32{1, 1}, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []uint32{0, 1, 499122176, 332748118, 249561088}; !slices.Equal(logarithm, want) {
+		t.Fatalf("LogSeries998244353(1+x) = %v; want %v", logarithm, want)
+	}
+	exponential, err := ExpSeries998244353([]uint32{0, 1}, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []uint32{1, 1, 499122177, 166374059, 291154603}; !slices.Equal(exponential, want) {
+		t.Fatalf("ExpSeries998244353(x) = %v; want %v", exponential, want)
+	}
+	if got, err := ExpSeries998244353(nil, 4); err != nil || !slices.Equal(got, []uint32{1, 0, 0, 0}) {
+		t.Fatalf("ExpSeries998244353(0) = %v, %v; want [1 0 0 0], nil", got, err)
+	}
+	if got, err := LogSeries998244353([]uint32{1}, 1); err != nil || !slices.Equal(got, []uint32{0}) {
+		t.Fatalf("LogSeries998244353(1) = %v, %v; want [0], nil", got, err)
+	}
+}
+
+func TestFormalPowerSeriesLogExpRoundTrips(t *testing.T) {
+	rng := rand.New(rand.NewSource(20261207))
+	for trial := 0; trial < 200; trial++ {
+		length := 1 + rng.Intn(96)
+		unit := make([]uint32, 1+rng.Intn(96))
+		unit[0] = 1
+		for index := 1; index < len(unit); index++ {
+			unit[index] = uint32(rng.Uint64())
+		}
+		logarithm, err := LogSeries998244353(unit, length)
+		if err != nil {
+			t.Fatalf("trial %d log: %v", trial, err)
+		}
+		recovered, err := ExpSeries998244353(logarithm, length)
+		if err != nil {
+			t.Fatalf("trial %d exp(log): %v", trial, err)
+		}
+		want := make([]uint32, length)
+		for index := range want {
+			if index < len(unit) {
+				want[index] = unit[index] % NTT998244353Mod
+			}
+		}
+		if !slices.Equal(recovered, want) {
+			t.Fatalf("trial %d exp(log(A)) = %v; want %v", trial, recovered, want)
+		}
+
+		zeroConstant := make([]uint32, rng.Intn(96))
+		for index := range zeroConstant {
+			zeroConstant[index] = uint32(rng.Uint64())
+		}
+		if len(zeroConstant) > 0 {
+			zeroConstant[0] = 0
+		}
+		exponential, err := ExpSeries998244353(zeroConstant, length)
+		if err != nil {
+			t.Fatalf("trial %d exp: %v", trial, err)
+		}
+		recovered, err = LogSeries998244353(exponential, length)
+		if err != nil {
+			t.Fatalf("trial %d log(exp): %v", trial, err)
+		}
+		want = make([]uint32, length)
+		for index := range want {
+			if index < len(zeroConstant) {
+				want[index] = zeroConstant[index] % NTT998244353Mod
+			}
+		}
+		if !slices.Equal(recovered, want) {
+			t.Fatalf("trial %d log(exp(A)) = %v; want %v", trial, recovered, want)
+		}
+	}
+}
+
+func TestFormalPowerSeriesLogExpPreconditions(t *testing.T) {
+	if _, err := LogSeries998244353(nil, 4); err != ErrFormalSeriesLogConstant {
+		t.Fatalf("empty logarithm error = %v", err)
+	}
+	if _, err := LogSeries998244353([]uint32{2}, 4); err != ErrFormalSeriesLogConstant {
+		t.Fatalf("non-unit logarithm error = %v", err)
+	}
+	if _, err := ExpSeries998244353([]uint32{1}, 4); err != ErrFormalSeriesExpConstant {
+		t.Fatalf("nonzero-constant exponential error = %v", err)
+	}
+	if got, err := LogSeries998244353(nil, 0); err != nil || len(got) != 0 {
+		t.Fatalf("zero-length logarithm = %v, %v; want empty, nil", got, err)
+	}
+	if got, err := ExpSeries998244353([]uint32{1}, 0); err != nil || len(got) != 0 {
+		t.Fatalf("zero-length exponential = %v, %v; want empty, nil", got, err)
+	}
+}

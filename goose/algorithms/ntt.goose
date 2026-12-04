@@ -170,6 +170,65 @@ fn ntt998244353_series_inverse(coefficients: u32[:], requested_length: i64, outp
     return true;
 }
 
+fn ntt998244353_series_log(coefficients: u32[:], requested_length: i64, output: u32[>..]&) -> bool {
+    output = [];
+    if requested_length < 0 || requested_length > 4194304 { return false; }
+    if requested_length == 0 { return true; }
+    if coefficients.len == 0 || coefficients[0] % NTT998244353_MOD != 1 { return false; }
+    output.push(0);
+    if requested_length == 1 { return true; }
+
+    var prefix_length = coefficients.len;
+    if prefix_length > requested_length { prefix_length = requested_length; }
+    var prefix: u32[>..] = [];
+    for index in prefix_length { prefix.push((coefficients[index] % NTT998244353_MOD) as! u32); }
+    var derivative: u32[>..] = [];
+    ntt998244353_series_derivative(prefix, derivative);
+    var inverse: u32[>..] = [];
+    if !ntt998244353_series_inverse(prefix, requested_length - 1, inverse) { return false; }
+    var product: u32[>..] = [];
+    if !ntt998244353_convolution(derivative, inverse, product) { return false; }
+    var product_length = product.len;
+    if product_length > requested_length - 1 { product_length = requested_length - 1; }
+    var truncated_product: u32[>..] = [];
+    for index in product_length { truncated_product.push(product[index]); }
+    var integral: u32[>..] = [];
+    if !ntt998244353_series_integral(truncated_product, integral) { return false; }
+    output = [];
+    for index in requested_length {
+        if index < integral.len { output.push(integral[index]); }
+        else { output.push(0); }
+    }
+    return true;
+}
+
+fn ntt998244353_series_exp(coefficients: u32[:], requested_length: i64, output: u32[>..]&) -> bool {
+    output = [];
+    if requested_length < 0 || requested_length > 4194304 { return false; }
+    if requested_length == 0 { return true; }
+    if coefficients.len > 0 && coefficients[0] % NTT998244353_MOD != 0 { return false; }
+    output.push(1);
+    while output.len < requested_length {
+        var next_length = output.len * 2;
+        if next_length > requested_length { next_length = requested_length; }
+        var logarithm: u32[>..] = [];
+        if !ntt998244353_series_log(output, next_length, logarithm) { return false; }
+        var correction: u32[>..] = [];
+        for index in next_length {
+            var value: u64 = 0;
+            if index < coefficients.len { value = coefficients[index] % NTT998244353_MOD; }
+            value = (value + NTT998244353_MOD - logarithm[index]) % NTT998244353_MOD;
+            if index == 0 { value = (value + 1) % NTT998244353_MOD; }
+            correction.push(value as! u32);
+        }
+        var updated: u32[>..] = [];
+        if !ntt998244353_convolution(output, correction, updated) { return false; }
+        output = [];
+        for index in next_length { output.push(updated[index]); }
+    }
+    return true;
+}
+
 fn ntt998244353_schoolbook(left: u32[:], right: u32[:]) -> u32[>..] {
     var result: u32[>..] = [];
     if left.len == 0 || right.len == 0 { return result; }
@@ -255,6 +314,28 @@ fn main() {
     assert(!ntt998244353_series_inverse(inverse_series, 4194305, inverse));
     assert(ntt998244353_series_integral_fits(998244352));
     assert(!ntt998244353_series_integral_fits(998244353));
+    let log_input: u32[>..] = [1, 1];
+    let log_expected: u32[>..] = [0, 1, 499122176, 332748118, 249561088];
+    var logarithm: u32[>..] = [];
+    assert(ntt998244353_series_log(log_input, 5, logarithm));
+    assert(logarithm.len == log_expected.len);
+    for index in logarithm.len { assert(logarithm[index] == log_expected[index]); }
+    let exp_input: u32[>..] = [0, 1];
+    let exp_expected: u32[>..] = [1, 1, 499122177, 166374059, 291154603];
+    var exponential: u32[>..] = [];
+    assert(ntt998244353_series_exp(exp_input, 5, exponential));
+    assert(exponential.len == exp_expected.len);
+    for index in exponential.len { assert(exponential[index] == exp_expected[index]); }
+    let empty_exp_input: u32[>..] = [];
+    assert(ntt998244353_series_exp(empty_exp_input, 4, exponential));
+    assert(exponential.len == 4 && exponential[0] == 1 && exponential[1] == 0 && exponential[2] == 0 && exponential[3] == 0);
+    assert(!ntt998244353_series_log(no_series, 4, logarithm));
+    let invalid_log_input: u32[>..] = [2];
+    assert(!ntt998244353_series_log(invalid_log_input, 4, logarithm));
+    let invalid_exp_input: u32[>..] = [1];
+    assert(!ntt998244353_series_exp(invalid_exp_input, 4, exponential));
+    assert(ntt998244353_series_log(no_series, 0, logarithm) && logarithm.len == 0);
+    assert(ntt998244353_series_exp(invalid_exp_input, 0, exponential) && exponential.len == 0);
 
     var series_state: u64 = 20261205;
     for trial in 300 {
@@ -274,6 +355,30 @@ fn main() {
         }
         let output_length = (ntt998244353_test_random(series_state) % 128 + 1) as! i64;
         ntt998244353_series_check_inverse(random_series, output_length);
+
+        var unit_series: u32[>..] = [1];
+        for _ in input_length { unit_series.push(ntt998244353_test_random(series_state) as! u32); }
+        var unit_log: u32[>..] = [];
+        var unit_recovered: u32[>..] = [];
+        assert(ntt998244353_series_log(unit_series, output_length, unit_log));
+        assert(ntt998244353_series_exp(unit_log, output_length, unit_recovered));
+        for degree in output_length {
+            var expected_value: u32 = 0;
+            if degree < unit_series.len { expected_value = (unit_series[degree] % NTT998244353_MOD) as! u32; }
+            assert(unit_recovered[degree] == expected_value);
+        }
+
+        var zero_series = copy(random_series);
+        zero_series[0] = 0;
+        var zero_exp: u32[>..] = [];
+        var zero_recovered: u32[>..] = [];
+        assert(ntt998244353_series_exp(zero_series, output_length, zero_exp));
+        assert(ntt998244353_series_log(zero_exp, output_length, zero_recovered));
+        for degree in output_length {
+            var expected_value: u32 = 0;
+            if degree < zero_series.len { expected_value = (zero_series[degree] % NTT998244353_MOD) as! u32; }
+            assert(zero_recovered[degree] == expected_value);
+        }
     }
 
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
