@@ -116,6 +116,109 @@ func PDQSort[T any](data []T, less Less[T]) {
 	pdqSortRange(data, 0, len(data), bits.Len(uint(len(data))), less)
 }
 
+// SelectNth rearranges data so data[nth] has the value it would have in a
+// fully sorted slice. Earlier elements are not greater and later elements are
+// not smaller according to less. It returns false for an invalid index or nil
+// ordering. Introselect uses a linear partition-work budget, then the
+// deterministic median-of-medians fallback, for O(n) worst-case time.
+func SelectNth[T any](data []T, nth int, less Less[T]) bool {
+	if nth < 0 || nth >= len(data) || less == nil {
+		return false
+	}
+	budget := len(data)
+	if budget <= int(^uint(0)>>2) {
+		budget *= 2
+	} else {
+		budget = int(^uint(0) >> 1)
+	}
+	return selectNthWithBudget(data, nth, budget, less)
+}
+
+func selectNthWithBudget[T any](data []T, nth, budget int, less Less[T]) bool {
+	for len(data) > 1 {
+		if budget <= 0 {
+			selectBFPRT(data, nth, less)
+			return true
+		}
+		budget -= len(data)
+		pivot := selectionMedianOfThree(data[0], data[len(data)/2], data[len(data)-1], less)
+		lessEnd, greaterStart := selectionPartition(data, pivot, less)
+		switch {
+		case nth < lessEnd:
+			data = data[:lessEnd]
+		case nth >= greaterStart:
+			nth -= greaterStart
+			data = data[greaterStart:]
+		default:
+			return true
+		}
+	}
+	return true
+}
+
+func selectionMedianOfThree[T any](a, b, c T, less Less[T]) T {
+	if less(b, a) {
+		a, b = b, a
+	}
+	if less(c, b) {
+		b, c = c, b
+	}
+	if less(b, a) {
+		a, b = b, a
+	}
+	return b
+}
+
+func selectionPartition[T any](data []T, pivot T, less Less[T]) (lessEnd, greaterStart int) {
+	lessEnd = 0
+	current := 0
+	greaterStart = len(data)
+	for current < greaterStart {
+		if less(data[current], pivot) {
+			data[lessEnd], data[current] = data[current], data[lessEnd]
+			lessEnd++
+			current++
+		} else if less(pivot, data[current]) {
+			greaterStart--
+			data[current], data[greaterStart] = data[greaterStart], data[current]
+		} else {
+			current++
+		}
+	}
+	return lessEnd, greaterStart
+}
+
+func selectBFPRT[T any](data []T, nth int, less Less[T]) T {
+	for len(data) > 5 {
+		pivot := selectionMedianOfMedians(data, less)
+		lessEnd, greaterStart := selectionPartition(data, pivot, less)
+		switch {
+		case nth < lessEnd:
+			data = data[:lessEnd]
+		case nth >= greaterStart:
+			nth -= greaterStart
+			data = data[greaterStart:]
+		default:
+			return pivot
+		}
+	}
+	InsertionSort(data, less)
+	return data[nth]
+}
+
+func selectionMedianOfMedians[T any](data []T, less Less[T]) T {
+	medianCount := 0
+	for start := 0; start < len(data); start += 5 {
+		end := min(start+5, len(data))
+		group := data[start:end]
+		InsertionSort(group, less)
+		median := start + len(group)/2
+		data[medianCount], data[median] = data[median], data[medianCount]
+		medianCount++
+	}
+	return selectBFPRT(data[:medianCount], medianCount/2, less)
+}
+
 // StableMergeSort is a bottom-up stable merge sort using O(n) temporary space.
 func StableMergeSort[T any](data []T, less Less[T]) {
 	n := len(data)

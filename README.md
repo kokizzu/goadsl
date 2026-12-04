@@ -13,6 +13,7 @@ implementations.
 | Area | Go | Goose |
 |---|---|---|
 | Sorting | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, pattern-defeating quicksort, stable TimSort run merge (without galloping), stable merge sort, stable in-place merge sort, stable LSD radix sort by signed or unsigned 64-bit keys | insertion, cocktail, comb, Shell, heap, introspective three-way quicksort, pattern-defeating quicksort, stable TimSort run merge (without galloping), stable merge sort, stable in-place merge sort, stable LSD radix sort by signed or unsigned 64-bit keys |
+| Selection | generic in-place introselect with a deterministic median-of-medians fallback for O(n) worst-case rank selection | same generic introselect and worst-case bound |
 | Searching | binary search, lower bound, jump search, signed 64-bit interpolation search | binary search, lower bound, jump search, signed 64-bit interpolation search |
 | Number theory | exact uint64 Miller–Rabin primality testing and Pollard–Brent factorization with sorted prime factors | matching deterministic primality and factorization; add-and-double modular multiplication avoids overflow |
 | Double-ended priority queues | generic min-max heap with O(1) minimum and maximum access, O(log n) insertion and deletion at either end, and O(n) bottom-up construction | generic min-max heap with O(1) minimum and maximum access, O(log n) insertion and deletion at either end, and O(n) bottom-up construction |
@@ -45,7 +46,7 @@ This table is updated as implementations and matching tests are completed.
 Comparisons are grouped by operation category so alternatives have the same
 input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
-toolchain, not universal rankings. Measured tables currently cover sorting,
+toolchain, not universal rankings. Measured tables currently cover sorting, selection,
 searching, hash maps, priority queues, integer predecessor sets, minimum
 spanning forests, and ordered maps. More categories will be added as their
 workloads are defined and verified.
@@ -149,6 +150,38 @@ Worst-case operation cost and auxiliary storage for the same sorting category:
 | Stable merge sort | O(n log n) | O(n) | Yes |
 | Stable in-place merge sort | O(n log² n) | O(1) | Yes |
 | Signed 64-bit LSD radix | O(p(n + 256)), p ≤ 8 | O(n + 256) | Yes |
+
+### Selection
+
+Each operation selects the median of the same deterministic 32,768-element
+`int64` fixture. Introselect and the PDQ-sort baseline copy the input into a
+preallocated work slice during each timed operation; input generation and
+correctness checks are outside timing. Cells are the median `[minimum–maximum]`
+of three 200 ms samples in ns/op. Go reports allocated bytes and allocations;
+both measured Go methods allocate zero bytes per operation. Goose is
+ahead-of-time compiled with `goose build -O2` and reuses the same work buffer;
+comparable allocation counts are not reported for Goose. Both languages verify
+the selected value against the sort-based result before timing.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Run with `make go-bench-selection` and `make goose-bench-selection`.
+
+| Method | Go median ns/op [min–max] | Goose median ns/op [min–max] |
+|---|---:|---:|
+| Introselect with BFPRT fallback | 593,371 [574,658–620,853] | 257,105 [251,236–275,071] |
+| PDQ sort, then read the median | 2,464,402 [2,459,231–2,523,715] | 1,471,044 [1,420,100–1,472,509] |
+
+Operation bounds for rank selection. `SelectNth` rearranges in place so the
+requested value is at its sorted rank, every earlier value is no greater, and
+every later value is no smaller. Its linear partition-work budget switches to
+the deterministic median-of-medians fallback, keeping the worst-case time
+linear. See [Blum, Floyd, Pratt, Rivest, and Tarjan, *Time Bounds for
+Selection* (1973)](https://people.csail.mit.edu/rivest/pubs/BFPRT73.pdf).
+
+| Method | Worst-case time | Extra space |
+|---|---:|---:|
+| Introselect with BFPRT fallback | O(n) | O(log n) stack |
+| PDQ sort, then read the median | O(n log n) | O(log n) stack |
 
 ### Searching
 

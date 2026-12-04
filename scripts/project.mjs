@@ -66,6 +66,38 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-selection') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-selection-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestSelectNth', './algorithms'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-selection') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-selection-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestSelectNth', '-bench=^BenchmarkSelectNthComparison$', '-benchmem',
+      '-benchtime=200ms', '-count=3', './algorithms',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-selection') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-selection-'));
+  const executable = path.join(temporaryDirectory, 'selection');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/algorithms/selection_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-ordered-maps') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-ordered-maps-go-cache-'));
   try {
@@ -229,5 +261,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-bench-mst | goose-bench-mst | go-bench-priority-queues | goose-bench-priority-queues | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
+  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-selection | goose-bench-selection | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-bench-mst | goose-bench-mst | go-bench-priority-queues | goose-bench-priority-queues | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
 }
