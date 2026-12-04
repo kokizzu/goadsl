@@ -650,6 +650,72 @@ fn stable_merge_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
     }
 }
 
+fn radix_scatter<T>(source_values: T[:], source_keys: u64[:], target_values: T[>..]&, target_keys: u64[>..]&, shift: u64) {
+    var counts: i64[256] = [0; 256];
+    for key in source_keys {
+        let digit = ((key >> shift) & 255) as! i64;
+        counts[digit] += 1;
+    }
+    var offsets: i64[256] = [0; 256];
+    var total = 0;
+    for digit in 256 {
+        offsets[digit] = total;
+        total += counts[digit];
+    }
+    for index in source_keys.len {
+        let key = source_keys[index];
+        let digit = ((key >> shift) & 255) as! i64;
+        let at = offsets[digit];
+        target_values[at] .= source_values[index];
+        target_keys[at] = key;
+        offsets[digit] += 1;
+    }
+}
+
+fn radix_sort_keys<T>(data: T[>..]&, keys: u64[>..]&) {
+    if data.len < 2 { return; }
+    let first = keys[0];
+    var differing: u64 = 0;
+    for key in keys { differing |= key ^ first; }
+    if differing == 0 { return; }
+
+    var passes = 0;
+    while differing > 0 { passes += 1; differing >>= 8; }
+    var first_values: T[>..] = copy(data);
+    var second_values: T[>..] = [];
+    second_values.resize(data.len, default<T>());
+    var first_keys = copy(keys);
+    var second_keys: u64[>..] = [];
+    second_keys.resize(keys.len, 0);
+    var source_is_first = true;
+    for pass in passes {
+        let shift = (pass * 8) as! u64;
+        if source_is_first {
+            radix_scatter(first_values, first_keys, second_values, second_keys, shift);
+        } else {
+            radix_scatter(second_values, second_keys, first_values, first_keys, shift);
+        }
+        source_is_first = !source_is_first;
+    }
+    for index in data.len {
+        if source_is_first { data[index] .= first_values[index]; }
+        else { data[index] .= second_values[index]; }
+    }
+}
+
+fn radix_sort_u64<T, F: fn(T) -> u64>(data: T[>..]&) {
+    var keys: u64[>..] = [];
+    for value in data { keys.push(F(value)); }
+    radix_sort_keys(data, keys);
+}
+
+fn radix_sort_i64<T, F: fn(T) -> i64>(data: T[>..]&) {
+    const SIGN_BIT: u64 = 9223372036854775808;
+    var keys: u64[>..] = [];
+    for value in data { keys.push((F(value) as! u64) ^ SIGN_BIT); }
+    radix_sort_keys(data, keys);
+}
+
 fn interpolation_search(data: i64[:], value: i64) -> i64 {
     if data.len == 0 { return -1; }
     var low = 0;
@@ -680,6 +746,8 @@ fn interpolation_search(data: i64[:], value: i64) -> i64 {
 fn less_i64(a: i64, b: i64) -> bool { a < b }
 fn less_u8(a: u8, b: u8) -> bool { a < b }
 fn less_sort_item(a: SortItem, b: SortItem) -> bool { a.key < b.key }
+fn sort_item_key_i64(item: SortItem) -> i64 { item.key }
+fn radix_identity_u64(value: u64) -> u64 { value }
 
 fn main() {
     var source: i64[>..] = [9, 3, 3, -4, 0, 20, 3, -10];
@@ -748,6 +816,48 @@ fn main() {
             assert(stable_items[i - 1].order < stable_items[i].order);
         }
     }
+    var radix_signed: SortItem[>..] = [
+        SortItem { key: 9223372036854775807, order: 0 },
+        SortItem { key: -1, order: 1 },
+        SortItem { key: 0, order: 2 },
+        SortItem { key: -9223372036854775807 - 1, order: 3 },
+        SortItem { key: -1, order: 4 },
+        SortItem { key: 1, order: 5 },
+    ];
+    radix_sort_i64(radix_signed, sort_item_key_i64);
+    let signed_expected: i64[6] = [-9223372036854775807 - 1, -1, -1, 0, 1, 9223372036854775807];
+    let signed_orders: i64[6] = [3, 1, 4, 2, 5, 0];
+    for i in signed_expected.len {
+        assert(radix_signed[i].key == signed_expected[i]);
+        assert(radix_signed[i].order == signed_orders[i]);
+    }
+    var radix_random: SortItem[>..] = [];
+    var radix_state: u64 = 20261204;
+    var radix_checksum_before: i64 = 0;
+    for i in 4096 {
+        radix_state += 0x9e3779b97f4a7c15;
+        var mixed = radix_state;
+        mixed = (mixed ^ (mixed >> 30)) * 0xbf58476d1ce4e5b9;
+        mixed = (mixed ^ (mixed >> 27)) * 0x94d049bb133111eb;
+        mixed = mixed ^ (mixed >> 31);
+        let order = i;
+        radix_random.push(SortItem { key: ((mixed % 129) as! i64) - 64, order: order });
+        radix_checksum_before += order;
+    }
+    radix_sort_i64(radix_random, sort_item_key_i64);
+    for i in 1..radix_random.len {
+        assert(radix_random[i - 1].key <= radix_random[i].key);
+        if radix_random[i - 1].key == radix_random[i].key {
+            assert(radix_random[i - 1].order < radix_random[i].order);
+        }
+    }
+    var radix_checksum_after: i64 = 0;
+    for i in radix_random.len { radix_checksum_after += radix_random[i].order; }
+    assert(radix_checksum_before == radix_checksum_after);
+    var radix_unsigned: u64[>..] = [18446744073709551615, 0, 9223372036854775808, 7, 7, 1];
+    radix_sort_u64(radix_unsigned, radix_identity_u64);
+    let unsigned_expected: u64[6] = [0, 1, 7, 7, 9223372036854775808, 18446744073709551615];
+    assert(radix_unsigned == unsigned_expected);
     var sorted: i64[>..] = [-10, -4, 0, 3, 3, 3, 9, 20];
     assert(binary_search(sorted, 3, less_i64) == 3);
     assert(jump_search(sorted, 9, less_i64) == 6);

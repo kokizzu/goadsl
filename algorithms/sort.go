@@ -162,6 +162,75 @@ func InPlaceMergeSort[T any](data []T, less Less[T]) {
 // SortOrdered sorts ordered scalar values using QuickSort.
 func SortOrdered[T Ordered](data []T) { QuickSort(data, orderedLess[T]) }
 
+// RadixSortUint64 stably sorts data by an unsigned 64-bit key in place.
+// It uses stable byte-wise LSD counting passes, O(n) temporary storage, and
+// skips high bytes that are identical across all keys.
+func RadixSortUint64[T any](data []T, key func(T) uint64) {
+	if len(data) < 2 {
+		return
+	}
+	keys := make([]uint64, len(data))
+	first := key(data[0])
+	keys[0] = first
+	differing := uint64(0)
+	for index := 1; index < len(data); index++ {
+		keys[index] = key(data[index])
+		differing |= keys[index] ^ first
+	}
+	radixSort64(data, keys, differing)
+}
+
+// RadixSortInt64 stably sorts data by a signed 64-bit key in place. Flipping
+// the sign bit maps signed order to unsigned byte order before the LSD passes.
+func RadixSortInt64[T any](data []T, key func(T) int64) {
+	if len(data) < 2 {
+		return
+	}
+	keys := make([]uint64, len(data))
+	first := uint64(key(data[0])) ^ (uint64(1) << 63)
+	keys[0] = first
+	differing := uint64(0)
+	for index := 1; index < len(data); index++ {
+		keys[index] = uint64(key(data[index])) ^ (uint64(1) << 63)
+		differing |= keys[index] ^ first
+	}
+	radixSort64(data, keys, differing)
+}
+
+func radixSort64[T any](data []T, keys []uint64, differing uint64) {
+	if differing == 0 {
+		return
+	}
+	passes := (bits.Len64(differing) + 7) / 8
+	temporaryData := make([]T, len(data))
+	temporaryKeys := make([]uint64, len(keys))
+	sourceData, targetData := data, temporaryData
+	sourceKeys, targetKeys := keys, temporaryKeys
+	for pass := 0; pass < passes; pass++ {
+		shift := uint(pass * 8)
+		var counts [256]int
+		for _, key := range sourceKeys {
+			counts[byte(key>>shift)]++
+		}
+		var offsets [256]int
+		total := 0
+		for digit, count := range counts {
+			offsets[digit] = total
+			total += count
+		}
+		for index, key := range sourceKeys {
+			digit := byte(key >> shift)
+			at := offsets[digit]
+			targetData[at] = sourceData[index]
+			targetKeys[at] = key
+			offsets[digit]++
+		}
+		sourceData, targetData = targetData, sourceData
+		sourceKeys, targetKeys = targetKeys, sourceKeys
+	}
+	copy(data, sourceData)
+}
+
 func introSort[T any](data []T, lo, hi, depth int, less Less[T]) {
 	for hi-lo > 24 {
 		if depth == 0 {

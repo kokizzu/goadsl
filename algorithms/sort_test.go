@@ -38,7 +38,83 @@ func TestSortsAgainstStandardLibrary(t *testing.T) {
 				}
 			}
 		})
-		}
+	}
+}
+
+func TestRadixSortUint64StabilityAndKeyCaching(t *testing.T) {
+	type item struct {
+		key   uint64
+		order int
+	}
+	data := []item{
+		{key: ^uint64(0), order: 0},
+		{key: 0x1200000000000001, order: 1},
+		{key: 7, order: 2},
+		{key: 0x1200000000000001, order: 3},
+		{key: 0, order: 4},
+		{key: 7, order: 5},
+		{key: 1 << 63, order: 6},
+	}
+	want := slices.Clone(data)
+	sort.SliceStable(want, func(a, b int) bool { return want[a].key < want[b].key })
+	keyCalls := 0
+	RadixSortUint64(data, func(value item) uint64 {
+		keyCalls++
+		return value.key
+	})
+	if keyCalls != len(data) {
+		t.Fatalf("key function called %d times, want once per item (%d)", keyCalls, len(data))
+	}
+	if !slices.Equal(data, want) {
+		t.Fatalf("got %v, want stable order %v", data, want)
+	}
+}
+
+func TestRadixSortInt64StableAndRandomized(t *testing.T) {
+	type item struct {
+		key   int64
+		order int
+	}
+	data := []item{
+		{key: 1<<63 - 1, order: 0},
+		{key: -1, order: 1},
+		{key: 0, order: 2},
+		{key: -1 << 63, order: 3},
+		{key: 1, order: 4},
+		{key: -1, order: 5},
+	}
+	want := slices.Clone(data)
+	sort.SliceStable(want, func(a, b int) bool { return want[a].key < want[b].key })
+	RadixSortInt64(data, func(value item) int64 { return value.key })
+	if !slices.Equal(data, want) {
+		t.Fatalf("signed extremes: got %v, want %v", data, want)
+	}
+
+	rng := rand.New(rand.NewSource(20261204))
+	data = make([]item, 4096)
+	for index := range data {
+		data[index] = item{key: int64(rng.Intn(129) - 64), order: index}
+	}
+	want = slices.Clone(data)
+	sort.SliceStable(want, func(a, b int) bool { return want[a].key < want[b].key })
+	RadixSortInt64(data, func(value item) int64 { return value.key })
+	if !slices.Equal(data, want) {
+		t.Fatal("randomized signed result differs from stable reference")
+	}
+}
+
+func TestRadixSortEmptySingletonAndEqualKeys(t *testing.T) {
+	RadixSortUint64([]int(nil), func(value int) uint64 { return uint64(value) })
+	one := []int{17}
+	RadixSortUint64(one, func(value int) uint64 { return uint64(value) })
+	if !slices.Equal(one, []int{17}) {
+		t.Fatalf("singleton changed: %v", one)
+	}
+	equal := []int{4, 2, 9, 1}
+	RadixSortUint64(equal, func(int) uint64 { return 5 })
+	if !slices.Equal(equal, []int{4, 2, 9, 1}) {
+		t.Fatalf("equal keys lost their stable order: %v", equal)
+	}
 }
 
 func TestTimSortStabilityAndNaturalRuns(t *testing.T) {
@@ -201,9 +277,21 @@ func TestQuickSortAdversarialShapes(t *testing.T) {
 		name string
 		fill func([]int)
 	}{
-		{"ascending", func(a []int) { for i := range a { a[i] = i } }},
-		{"descending", func(a []int) { for i := range a { a[i] = len(a) - i } }},
-		{"equal", func(a []int) { for i := range a { a[i] = 3 } }},
+		{"ascending", func(a []int) {
+			for i := range a {
+				a[i] = i
+			}
+		}},
+		{"descending", func(a []int) {
+			for i := range a {
+				a[i] = len(a) - i
+			}
+		}},
+		{"equal", func(a []int) {
+			for i := range a {
+				a[i] = 3
+			}
+		}},
 	} {
 		t.Run(shape.name, func(t *testing.T) {
 			data := make([]int, 10000)
