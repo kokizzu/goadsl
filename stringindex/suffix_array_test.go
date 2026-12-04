@@ -77,6 +77,34 @@ func TestSuffixArrayRandomBinaryTexts(t *testing.T) {
 	}
 }
 
+func TestSuffixArraySAISMatchesPrefixDoublingOnLargeAndRepetitiveInputs(t *testing.T) {
+	fixtures := [][]byte{
+		make([]byte, 1),
+		make([]byte, 2),
+		make([]byte, 4096),
+		make([]byte, 16384),
+	}
+	for index := range fixtures[2] {
+		fixtures[2][index] = byte(index % 3)
+	}
+	for index := range fixtures[3] {
+		fixtures[3][index] = byte((index*131 + index/11*17) & 255)
+	}
+	rng := rand.New(rand.NewSource(20261204))
+	fixtures = append(fixtures, make([]byte, 32768))
+	for index := range fixtures[len(fixtures)-1] {
+		fixtures[len(fixtures)-1][index] = byte(rng.Intn(4))
+	}
+
+	for fixtureIndex, text := range fixtures {
+		got := suffixArraySAIS(text)
+		want := suffixArrayPrefixDoubling(text)
+		if !slices.Equal(got, want) {
+			t.Fatalf("fixture %d: SA-IS suffix order differs from prefix doubling", fixtureIndex)
+		}
+	}
+}
+
 func TestSuffixArrayCopiesAndEmptyInput(t *testing.T) {
 	input := []byte{1, 0, 1, 0, 1}
 	index := NewSuffixArray(input)

@@ -22,7 +22,7 @@ implementations.
 | Ordered maps | generic AVL tree with order-statistic rank/select, generic treap map with order-statistic rank/select, generic zip-tree map with compact geometric ranks, red-black tree, B-tree, B+ tree with range scans, unbalanced BST, self-adjusting splay tree, and seeded skip list | generic AVL tree with order-statistic rank/select, generic treap map with order-statistic rank/select, generic zip-tree map with compact geometric ranks, red-black tree, B-tree, B+ tree with range scans, index-backed BST, self-adjusting splay tree, and seeded skip list |
 | Hash maps | Robin Hood probing, two-choice cuckoo hashing with bounded relocation and an exact overflow stash, and Swiss-style 16-slot control groups with SSE2 fingerprint/empty masks on amd64 and a portable fallback; hash maps accept caller-supplied hash/equality functions, and CuckooMap accepts two hashes | generic Robin Hood probing, two-choice cuckoo hashing with bounded relocation and an exact overflow stash, and Swiss-style 16-slot control groups with a Goose `simd fn` scan specialization; CuckooMap accepts two compile-time hash functions |
 | Sharding | Jump Consistent Hash maps a well-distributed 64-bit key to sequential bucket IDs in expected O(log n) time and O(1) space; adding a bucket remaps only keys assigned to the new bucket | Jump Consistent Hash with the same bucket mapping and remapping behavior |
-| String indexes | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets, byte trie, compressed radix tree with prefix enumeration, Ukkonen compressed suffix tree with occurrence counts and longest repeated substrings, Manacher palindrome radii with longest-substring and O(1) range-palindrome queries, online Eertree for distinct palindromes and occurrence counts, Knuth–Morris–Pratt byte search with linear-time prefix matching, Boyer–Moore byte search with bad-character and good-suffix shifts, Aho–Corasick multi-pattern byte matching, byte suffix array with adjacent LCP values and substring search, byte suffix automaton for substring membership and longest common substrings, and FM-index with wavelet-matrix BWT ranks, sampled location, and no retained source text | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets and prefix counts, byte trie, compressed radix tree with prefix counts and ordered range scans, Ukkonen compressed suffix tree with occurrence counts and longest repeated substrings, Manacher palindrome radii with longest-substring and O(1) range-palindrome queries, online Eertree for distinct palindromes and occurrence counts, Knuth–Morris–Pratt byte search with linear-time prefix matching, Boyer–Moore byte search with bad-character and good-suffix shifts, generic Aho–Corasick matching, byte suffix array with adjacent LCP values and substring search, byte suffix automaton for substring membership and longest common substrings, and FM-index with wavelet-matrix BWT ranks, sampled location, and no retained source text |
+| String indexes | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets, byte trie, compressed radix tree with prefix enumeration, Ukkonen compressed suffix tree with occurrence counts and longest repeated substrings, Manacher palindrome radii with longest-substring and O(1) range-palindrome queries, online Eertree for distinct palindromes and occurrence counts, Knuth–Morris–Pratt byte search with linear-time prefix matching, Boyer–Moore byte search with bad-character and good-suffix shifts, Aho–Corasick multi-pattern byte matching, SA-IS byte suffix array with adjacent LCP values and substring search, byte suffix automaton for substring membership and longest common substrings, and FM-index with wavelet-matrix BWT ranks, sampled location, and no retained source text | generic Adaptive Radix Tree (Node4/16/48/256), HAT-trie with bursting open-addressed buckets and prefix counts, byte trie, compressed radix tree with prefix counts and ordered range scans, Ukkonen compressed suffix tree with occurrence counts and longest repeated substrings, Manacher palindrome radii with longest-substring and O(1) range-palindrome queries, online Eertree for distinct palindromes and occurrence counts, Knuth–Morris–Pratt byte search with linear-time prefix matching, Boyer–Moore byte search with bad-character and good-suffix shifts, generic Aho–Corasick matching, SA-IS byte suffix array with adjacent LCP values and substring search, byte suffix automaton for substring membership and longest common substrings, and FM-index with wavelet-matrix BWT ranks, sampled location, and no retained source text |
 | Bitmaps and approximate membership | packed immutable rank/select bitvector with O(1) rank and O(log n) select; generic Bloom filter; delete-capable Cuckoo filter with four-slot buckets and rollback-safe insertion; immutable Xor filter built by three-partite peeling with seed retries, bit-packed fingerprints, and three fingerprint lookups per query; 32-bit Roaring bitmap with array/bitmap containers and set operations | packed immutable rank/select bitvector with O(1) rank and O(log n) select; generic Bloom filter; delete-capable Cuckoo filter with four-slot buckets and rollback-safe insertion; immutable Xor filter built by three-partite peeling with seed retries, bit-packed fingerprints, and three fingerprint lookups per query; 32-bit Roaring bitmap with array/bitmap containers and set operations |
 | Cardinality sketches | generic HyperLogLog with 1-byte registers, linear counting for small sets, 64-bit large-range correction, and merge | HyperLogLog with 1-byte registers, linear counting for small sets, 64-bit large-range correction, and merge |
 | Frequency sketches | generic Count-Min Sketch with epsilon/delta sizing, weighted updates, one-sided frequency estimates, overflow-safe merge, and clear; generic CountSketch with signed updates, median estimates, overflow-safe merge, and clear; generic Misra–Gries frequent-item summary with weighted updates, deterministic error bound, and merge; generic Space-Saving top-k summary with weighted updates, estimate/error intervals, and a min-heap plus Robin Hood index | Count-Min Sketch with epsilon/delta sizing, weighted updates, one-sided frequency estimates, overflow-safe merge, and clear; CountSketch with signed updates, median estimates, overflow-safe merge, and clear; Misra–Gries frequent-item summary with weighted updates, deterministic error bound, and merge; generic Space-Saving top-k summary with weighted updates, estimate/error intervals, and a min-heap plus Robin Hood index |
@@ -46,10 +46,10 @@ This table is updated as implementations and matching tests are completed.
 Comparisons are grouped by operation category so alternatives have the same
 input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
-toolchain, not universal rankings. Measured tables currently cover sorting, selection,
-searching, hash maps, priority queues, integer predecessor sets, minimum
-spanning forests, and ordered maps. More categories will be added as their
-workloads are defined and verified.
+toolchain, not universal rankings. Measured tables currently cover sorting,
+selection, searching, suffix-array construction, hash maps, priority queues,
+integer predecessor sets, minimum spanning forests, and ordered maps. More
+categories will be added as their workloads are defined and verified.
 
 ### Sorting
 
@@ -248,6 +248,35 @@ Worst-case operation cost and auxiliary storage for the same searching category:
 | Lower bound plus equality check | O(log n) | O(1) |
 | Jump search | O(√n) | O(1) |
 | Interpolation search | O(n) worst case; O(log log n) expected for uniform keys | O(1) |
+
+### Suffix-array construction
+
+Each operation builds suffix order and its adjacent LCP array for the same
+deterministic 262,144-byte SplitMix64 fixture. The timed operation includes
+copying the input and computing the LCP array with Kasai's scan. The old
+prefix-doubling constructor is retained as a benchmark baseline. All suffix
+orders and LCP values are compared before timing. Each cell is the median
+`[minimum–maximum]` from three 200 ms samples in ns/op. Go reports allocation
+metrics; Goose's matching allocation counters are not currently reported.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Goose is ahead-of-time compiled with `goose build -O2`. Run with
+`make go-bench-suffix-array` and `make goose-bench-suffix-array`.
+
+| Constructor | Go median ns/op [min–max] | Go B/op | Go allocs/op | Goose median ns/op [min–max] |
+|---|---:|---:|---:|---:|
+| SA-IS | 72,443,229 [67,656,155–80,154,294] | 21,472,560 | 31 | 51,739,291 [50,696,205–66,884,264] |
+| Prefix doubling | 85,704,122 [78,571,428–112,579,919] | 34,855,904 | 24 | 75,658,752 [69,681,970–80,681,735] |
+
+Construction and operation bounds for the same byte-string index. The byte
+alphabet size is `σ = 256`; an internal sentinel adds one symbol. Kasai's LCP
+scan is shared by both constructors.
+
+| Operation | SA-IS | Prefix doubling |
+|---|---:|---:|
+| Suffix-order construction | O(n + σ) time | O(n log n) time |
+| Adjacent LCP construction | O(n) time | O(n) time |
+| Extra space | O(n + σ) | O(n + σ) |
 
 ### Hash maps
 

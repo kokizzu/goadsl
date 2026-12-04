@@ -98,6 +98,38 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-suffix-array') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-suffix-array-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestSuffixArray', './stringindex'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-suffix-array') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-suffix-array-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestSuffixArray', '-bench=^BenchmarkSuffixArrayConstruction$', '-benchmem',
+      '-benchtime=200ms', '-count=3', './stringindex',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-suffix-array') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-suffix-array-'));
+  const executable = path.join(temporaryDirectory, 'suffix-array');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/stringindex/suffix_array_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-ordered-maps') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-ordered-maps-go-cache-'));
   try {
@@ -261,5 +293,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-selection | goose-bench-selection | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-bench-mst | goose-bench-mst | go-bench-priority-queues | goose-bench-priority-queues | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
+  throw new Error('Usage: see Makefile targets, including go-test-suffix-array, goose-test-suffix-array, go-bench-suffix-array, and goose-bench-suffix-array');
 }
