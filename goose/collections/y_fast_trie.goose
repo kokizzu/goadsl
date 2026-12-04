@@ -1,7 +1,7 @@
 import std;
 
 // Goose root owners cannot nest, so this implementation owns its X-fast index fields inline.
-const XFAST_MAX_BITS: i64 = 64;
+const YFAST_XFAST_MAX_BITS: i64 = 64;
 
 struct YFastXFastNode {
     children: i64[2],
@@ -146,7 +146,7 @@ fn yfast_xfast_prefix_delete(trie: YFastTrie&, depth: i64, prefix: u64) -> bool 
 }
 
 fn yfast_xfast_init(trie: YFastTrie&, bits: i64) -> bool {
-    if bits < 1 || bits > XFAST_MAX_BITS { return false; }
+    if bits < 1 || bits > YFAST_XFAST_MAX_BITS { return false; }
     trie.bits = bits;
     trie.mask = 18446744073709551615;
     if bits < 64 { trie.mask = ((1 as! u64) << bits) - 1; }

@@ -1,5 +1,6 @@
-import { access, constants, readFile, readdir } from 'node:fs/promises';
+import { access, constants, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -17,7 +18,7 @@ async function gooseFiles(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) result.push(...await gooseFiles(fullPath));
-    else if (entry.isFile() && entry.name.endsWith('.goose')) {
+    else if (entry.isFile() && entry.name.endsWith('.goose') && !entry.name.endsWith('_bench.goose')) {
       const source = await readFile(fullPath, 'utf8');
       if (/\bfn\s+main\s*\(/.test(source)) result.push(fullPath);
     }
@@ -65,8 +66,20 @@ if (operation === 'go-test') {
 } else if (operation === 'go-bench-ordered-sets') {
   run('go', [
     'test', '-run=^TestOrderedSetImplementationsAgree$', '-bench=^BenchmarkOrderedSet', '-benchmem',
-    '-benchtime=200ms', '-count=3', './collections',
+    '-benchtime=500ms', '-count=3', './collections',
   ]);
+} else if (operation === 'goose-bench-ordered-sets') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-ordered-sets-'));
+  const executable = path.join(temporaryDirectory, 'ordered-sets');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/collections/ordered_set_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-version') {
   run('go', ['version']);
 } else if (operation === 'goose-test') {
@@ -83,5 +96,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
+  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
 }

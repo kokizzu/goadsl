@@ -192,6 +192,10 @@ go-bench-hashmaps:
 go-bench-ordered-sets:
 	node scripts/project.mjs go-bench-ordered-sets
 
+.PHONY: goose-bench-ordered-sets
+goose-bench-ordered-sets:
+	node scripts/project.mjs goose-bench-ordered-sets
+
 go-version:
 	node scripts/project.mjs go-version
 

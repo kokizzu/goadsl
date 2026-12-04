@@ -48,6 +48,19 @@ func orderedSetQueries() []uint64 {
 	return queries
 }
 
+func orderedSetMisses(keys []uint64) []uint64 {
+	sortedKeys := append([]uint64(nil), keys...)
+	sort.Slice(sortedKeys, func(i, j int) bool { return sortedKeys[i] < sortedKeys[j] })
+	misses := make([]uint64, 0, orderedSetN)
+	for query := uint64(0); query < orderedSetUniverse && len(misses) < orderedSetN; query++ {
+		index := sort.Search(len(sortedKeys), func(i int) bool { return sortedKeys[i] >= query })
+		if index == len(sortedKeys) || sortedKeys[index] != query {
+			misses = append(misses, query)
+		}
+	}
+	return misses
+}
+
 func newPopulatedOrderedSet(spec orderedSetSpec, keys []uint64) orderedUintSet {
 	set := spec.new()
 	for _, key := range keys {
@@ -112,83 +125,254 @@ func TestOrderedSetImplementationsAgree(t *testing.T) {
 
 func BenchmarkOrderedSetBuild(b *testing.B) {
 	keys := orderedSetKeys()
-	for _, spec := range orderedSetSpecs {
-		b.Run(spec.name, func(b *testing.B) {
-			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				set := spec.new()
-				for _, key := range keys {
-					if !set.Insert(key) {
-						b.Fatal("benchmark insert failed")
-					}
+	b.Run("X-fast", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			set, err := NewXFastTrie(orderedSetBits)
+			if err != nil {
+				b.Fatal(err)
+			}
+			for _, key := range keys {
+				if !set.Insert(key) {
+					b.Fatal("benchmark insert failed")
 				}
 			}
-		})
+			orderedSetValueSink = uint64(set.Len())
+		}
+	})
+	b.Run("Y-fast", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			set, err := NewYFastTrie(orderedSetBits, 0x12345678)
+			if err != nil {
+				b.Fatal(err)
+			}
+			for _, key := range keys {
+				if !set.Insert(key) {
+					b.Fatal("benchmark insert failed")
+				}
+			}
+			orderedSetValueSink = uint64(set.Len())
+		}
+	})
+	b.Run("van-Emde-Boas", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			set, err := NewVanEmdeBoasSet(orderedSetBits)
+			if err != nil {
+				b.Fatal(err)
+			}
+			for _, key := range keys {
+				if !set.Insert(key) {
+					b.Fatal("benchmark insert failed")
+				}
+			}
+			orderedSetValueSink = uint64(set.Len())
+		}
+	})
+}
+
+func newBenchmarkXFast(b *testing.B, keys []uint64) *XFastTrie {
+	b.Helper()
+	set, err := NewXFastTrie(orderedSetBits)
+	if err != nil {
+		b.Fatal(err)
 	}
+	for _, key := range keys {
+		if !set.Insert(key) {
+			b.Fatal("benchmark insert failed")
+		}
+	}
+	return set
+}
+
+func newBenchmarkYFast(b *testing.B, keys []uint64) *YFastTrie {
+	b.Helper()
+	set, err := NewYFastTrie(orderedSetBits, 0x12345678)
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, key := range keys {
+		if !set.Insert(key) {
+			b.Fatal("benchmark insert failed")
+		}
+	}
+	return set
+}
+
+func newBenchmarkVanEmdeBoas(b *testing.B, keys []uint64) *VanEmdeBoasSet {
+	b.Helper()
+	set, err := NewVanEmdeBoasSet(orderedSetBits)
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, key := range keys {
+		if !set.Insert(key) {
+			b.Fatal("benchmark insert failed")
+		}
+	}
+	return set
 }
 
 func BenchmarkOrderedSetContainsHit(b *testing.B) {
-	benchmarkOrderedSetLookup(b, func(set orderedUintSet, query uint64) uint64 {
-		if set.Contains(query) {
-			return 1
+	keys := orderedSetKeys()
+	b.Run("X-fast", func(b *testing.B) {
+		set := newBenchmarkXFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if set.Contains(keys[i%len(keys)]) {
+				result++
+			}
 		}
-		return 0
-	}, func(keys []uint64) []uint64 { return keys })
+		orderedSetValueSink = result
+	})
+	b.Run("Y-fast", func(b *testing.B) {
+		set := newBenchmarkYFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if set.Contains(keys[i%len(keys)]) {
+				result++
+			}
+		}
+		orderedSetValueSink = result
+	})
+	b.Run("van-Emde-Boas", func(b *testing.B) {
+		set := newBenchmarkVanEmdeBoas(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if set.Contains(keys[i%len(keys)]) {
+				result++
+			}
+		}
+		orderedSetValueSink = result
+	})
 }
 
 func BenchmarkOrderedSetContainsMiss(b *testing.B) {
 	keys := orderedSetKeys()
-	sortedKeys := append([]uint64(nil), keys...)
-	sort.Slice(sortedKeys, func(i, j int) bool { return sortedKeys[i] < sortedKeys[j] })
-	misses := make([]uint64, 0, orderedSetN)
-	for query := uint64(0); query < orderedSetUniverse && len(misses) < orderedSetN; query++ {
-		index := sort.Search(len(sortedKeys), func(i int) bool { return sortedKeys[i] >= query })
-		if index == len(sortedKeys) || sortedKeys[index] != query {
-			misses = append(misses, query)
+	misses := orderedSetMisses(keys)
+	b.Run("X-fast", func(b *testing.B) {
+		set := newBenchmarkXFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if set.Contains(misses[i%len(misses)]) {
+				result++
+			}
 		}
-	}
-	benchmarkOrderedSetLookup(b, func(set orderedUintSet, query uint64) uint64 {
-		if set.Contains(query) {
-			return 1
+		orderedSetValueSink = result
+	})
+	b.Run("Y-fast", func(b *testing.B) {
+		set := newBenchmarkYFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if set.Contains(misses[i%len(misses)]) {
+				result++
+			}
 		}
-		return 0
-	}, func([]uint64) []uint64 { return misses })
+		orderedSetValueSink = result
+	})
+	b.Run("van-Emde-Boas", func(b *testing.B) {
+		set := newBenchmarkVanEmdeBoas(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if set.Contains(misses[i%len(misses)]) {
+				result++
+			}
+		}
+		orderedSetValueSink = result
+	})
 }
 
 func BenchmarkOrderedSetPredecessor(b *testing.B) {
-	benchmarkOrderedSetLookup(b, func(set orderedUintSet, query uint64) uint64 {
-		value, ok := set.Predecessor(query)
-		if !ok {
-			return 0
+	keys := orderedSetKeys()
+	queries := orderedSetQueries()
+	b.Run("X-fast", func(b *testing.B) {
+		set := newBenchmarkXFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if value, ok := set.Predecessor(queries[i%len(queries)]); ok {
+				result += value + 1
+			}
 		}
-		return value + 1
-	}, func([]uint64) []uint64 { return orderedSetQueries() })
+		orderedSetValueSink = result
+	})
+	b.Run("Y-fast", func(b *testing.B) {
+		set := newBenchmarkYFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if value, ok := set.Predecessor(queries[i%len(queries)]); ok {
+				result += value + 1
+			}
+		}
+		orderedSetValueSink = result
+	})
+	b.Run("van-Emde-Boas", func(b *testing.B) {
+		set := newBenchmarkVanEmdeBoas(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if value, ok := set.Predecessor(queries[i%len(queries)]); ok {
+				result += value + 1
+			}
+		}
+		orderedSetValueSink = result
+	})
 }
 
 func BenchmarkOrderedSetSuccessor(b *testing.B) {
-	benchmarkOrderedSetLookup(b, func(set orderedUintSet, query uint64) uint64 {
-		value, ok := set.Successor(query)
-		if !ok {
-			return 0
-		}
-		return value + 1
-	}, func([]uint64) []uint64 { return orderedSetQueries() })
-}
-
-func benchmarkOrderedSetLookup(b *testing.B, operation func(orderedUintSet, uint64) uint64, makeQueries func([]uint64) []uint64) {
 	keys := orderedSetKeys()
-	queries := makeQueries(keys)
-	for _, spec := range orderedSetSpecs {
-		b.Run(spec.name, func(b *testing.B) {
-			set := newPopulatedOrderedSet(spec, keys)
-			b.ReportAllocs()
-			b.ResetTimer()
-			var result uint64
-			for i := 0; i < b.N; i++ {
-				result += operation(set, queries[i%len(queries)])
+	queries := orderedSetQueries()
+	b.Run("X-fast", func(b *testing.B) {
+		set := newBenchmarkXFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if value, ok := set.Successor(queries[i%len(queries)]); ok {
+				result += value + 1
 			}
-			orderedSetValueSink = result
-		})
-	}
+		}
+		orderedSetValueSink = result
+	})
+	b.Run("Y-fast", func(b *testing.B) {
+		set := newBenchmarkYFast(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if value, ok := set.Successor(queries[i%len(queries)]); ok {
+				result += value + 1
+			}
+		}
+		orderedSetValueSink = result
+	})
+	b.Run("van-Emde-Boas", func(b *testing.B) {
+		set := newBenchmarkVanEmdeBoas(b, keys)
+		b.ReportAllocs()
+		b.ResetTimer()
+		var result uint64
+		for i := 0; i < b.N; i++ {
+			if value, ok := set.Successor(queries[i%len(queries)]); ok {
+				result += value + 1
+			}
+		}
+		orderedSetValueSink = result
+	})
 }

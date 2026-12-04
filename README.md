@@ -161,23 +161,36 @@ Cuckoo map's exact overflow stash can therefore make its lookup linear.
 
 ### Integer predecessor sets
 
-The table compares X-fast, Y-fast, and van Emde Boas sets with the same 2,048
-keys from a 12-bit universe (`U=4,096`). Inserts use one fixed deterministic
-permutation. Hit and miss lookups use 2,048 fixed queries each; predecessor and
-successor cycle through a deterministic permutation of the universe. Package
-tests check every query against a sorted reference set before timing. Build
-values are median ns per new set; lookup values are median ns/op. Each is the
-median of three 200 ms samples, with allocations reported for the build.
+The comparison uses the same 2,048 keys from a 12-bit universe (`U=4,096`),
+with identical deterministic insert, hit, miss, predecessor, and successor
+queries in both languages. Each implementation checks every query against a
+sorted reference before timing. Build measures a fresh set; lookup columns are
+median ns/op. Cells show median `[minimum–maximum]` across three 500 ms samples.
+Go uses `go test`; Goose uses an AOT executable from `goose build -O2` and its
+monotonic clock (not the unoptimized TinyCC `goose run` path). The runners also
+verify checksums for every timed sample.
 
-Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These timings measure Go;
-the Goose counterparts are correctness-tested but not included. Run them with
-`make go-bench-ordered-sets`.
+Environment: Go 1.26.4; Goose v2026.4 with GCC 13.3.0; Linux/amd64, AMD Ryzen 9
+5950X. Run the measurements with `make go-bench-ordered-sets` and
+`make goose-bench-ordered-sets`.
 
-| Set | Build 2,048 (ns/set) | Build B/op | Build allocs/op | Contains hit (ns/op) | Contains miss (ns/op) | Predecessor (ns/op) | Successor (ns/op) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| X-fast | 1,200,034 | 1,751,547 | 164 | 12.53 | 11.30 | 68.51 | 61.24 |
-| Y-fast | 626,594 | 485,201 | 151 | 112.8 | 77.24 | 123.0 | 116.3 |
-| van Emde Boas | 25,178 | 5,816 | 68 | 6.860 | 6.851 | 9.480 | 9.168 |
+| Set | Language | Build 2,048 (ns/set) | Contains hit (ns/op) | Contains miss (ns/op) | Predecessor (ns/op) | Successor (ns/op) |
+|---|---|---:|---:|---:|---:|---:|
+| X-fast | Go | 3,998,464 [3,910,501–4,325,718] | 17.7 [15.8–19.8] | 15.0 [10.2–18.9] | 89.7 [84.1–105.1] | 99.1 [90.2–113.9] |
+| X-fast | Goose | 1,019,800 [837,238–1,037,228] | 5.4 [5.3–5.4] | 6.9 [6.7–7.1] | 55.8 [54.7–72.0] | 117.9 [57.0–118.5] |
+| Y-fast | Go | 1,650,204 [1,644,333–1,766,984] | 219.4 [171.8–223.2] | 91.2 [90.2–115.2] | 171.8 [128.6–225.2] | 153.3 [147.0–171.9] |
+| Y-fast | Goose | 552,520 [530,267–878,844] | 98.6 [98.0–144.4] | 54.9 [54.9–69.2] | 131.8 [131.1–138.6] | 139.7 [135.5–161.3] |
+| van Emde Boas | Go | 44,787 [44,476–47,617] | 5.4 [5.1–7.5] | 6.1 [5.3–6.4] | 11.4 [10.8–12.4] | 9.2 [9.2–10.1] |
+| van Emde Boas | Goose | 24,533 [22,967–25,634] | 4.2 [4.2–4.4] | 3.9 [3.8–4.3] | 62.5 [58.5–64.0] | 40.9 [36.6–50.1] |
+
+Go build allocations are shown separately because this comparison does not
+measure Goose allocation counts:
+
+| Set | Go build B/op | Go build allocs/op |
+|---|---:|---:|
+| X-fast | 1,751,584 | 164 |
+| Y-fast | 485,208 | 151 |
+| van Emde Boas | 5,816 | 68 |
 
 Theoretical operation bounds for the same ordered-set category:
 
