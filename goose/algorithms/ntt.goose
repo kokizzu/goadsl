@@ -229,6 +229,95 @@ fn ntt998244353_series_exp(coefficients: u32[:], requested_length: i64, output: 
     return true;
 }
 
+fn ntt998244353_recurrence_order_fits(order: i64) -> bool {
+    return order > 0 && order <= NTT998244353_MAX_LENGTH / 2 - 1;
+}
+
+// Bostan-Mori extracts a term from the rational generating function P/Q.
+// The recurrence coefficients use a[n] = c[0]a[n-1] + ... + c[k-1]a[n-k].
+fn ntt998244353_linear_recurrence_nth(initial: u32[:], recurrence: u32[:], n_start: u64, answer: u32&) -> bool {
+    answer = 0;
+    if initial.len == 0 || initial.len != recurrence.len { return false; }
+    let order = initial.len;
+    if n_start < order as! u64 {
+        answer = (initial[n_start as! i64] % NTT998244353_MOD) as! u32;
+        return true;
+    }
+    if !ntt998244353_recurrence_order_fits(order) { return false; }
+
+    var denominator: u32[>..] = [1];
+    for index in order {
+        denominator.push(((NTT998244353_MOD - recurrence[index] % NTT998244353_MOD) % NTT998244353_MOD) as! u32);
+    }
+    var initial_product: u32[>..] = [];
+    if !ntt998244353_convolution(initial, denominator, initial_product) { return false; }
+    var numerator: u32[>..] = [];
+    for degree in order { numerator.push(initial_product[degree]); }
+
+    var n = n_start;
+    while n > 0 {
+        var reflected: u32[>..] = [];
+        for degree in denominator.len {
+            if degree & 1 == 0 { reflected.push(denominator[degree]); }
+            else { reflected.push(((NTT998244353_MOD - denominator[degree]) % NTT998244353_MOD) as! u32); }
+        }
+        var numerator_product: u32[>..] = [];
+        var denominator_product: u32[>..] = [];
+        if !ntt998244353_convolution(numerator, reflected, numerator_product) { return false; }
+        if !ntt998244353_convolution(denominator, reflected, denominator_product) { return false; }
+        let parity = (n & 1) as! i64;
+        var next_numerator: u32[>..] = [];
+        for index in order {
+            let coefficient = index * 2 + parity;
+            if coefficient < numerator_product.len { next_numerator.push(numerator_product[coefficient]); }
+            else { next_numerator.push(0); }
+        }
+        var next_denominator: u32[>..] = [];
+        for index in (order + 1) {
+            let coefficient = index * 2;
+            if coefficient < denominator_product.len { next_denominator.push(denominator_product[coefficient]); }
+            else { next_denominator.push(0); }
+        }
+        numerator = copy(next_numerator);
+        denominator = copy(next_denominator);
+        n >>= 1;
+    }
+    answer = numerator[0];
+    return true;
+}
+
+fn ntt998244353_direct_recurrence(initial: u32[:], recurrence: u32[:], n: i64) -> u32 {
+    var sequence: u32[>..] = [];
+    for index in (n + 1) { sequence.push(0); }
+    for index in initial.len {
+        if index <= n { sequence[index] = (initial[index] % NTT998244353_MOD) as! u32; }
+    }
+    var index = initial.len;
+    while index <= n {
+        var value: u64 = 0;
+        for offset in recurrence.len {
+            let coefficient = (recurrence[offset] % NTT998244353_MOD) as! u32;
+            let term = ntt998244353_multiply(coefficient, sequence[index - offset - 1]);
+            value = (value + term) % NTT998244353_MOD;
+        }
+        sequence[index] = value as! u32;
+        index += 1;
+    }
+    return sequence[n];
+}
+
+struct NTTFibPair { first: u64, second: u64 }
+
+recursive fn ntt998244353_fibonacci_pair(n: u64) -> NTTFibPair {
+    if n == 0 { return NTTFibPair{first: 0, second: 1}; }
+    let pair = ntt998244353_fibonacci_pair(n >> 1);
+    let twice = (2 * pair.second + NTT998244353_MOD - pair.first) % NTT998244353_MOD;
+    let c = pair.first * twice % NTT998244353_MOD;
+    let d = (pair.first * pair.first + pair.second * pair.second) % NTT998244353_MOD;
+    if n & 1 == 0 { return NTTFibPair{first: c, second: d}; }
+    return NTTFibPair{first: d, second: (c + d) % NTT998244353_MOD};
+}
+
 fn ntt998244353_schoolbook(left: u32[:], right: u32[:]) -> u32[>..] {
     var result: u32[>..] = [];
     if left.len == 0 || right.len == 0 { return result; }
@@ -381,6 +470,43 @@ fn main() {
         }
     }
 
+    let fibonacci_initial: u32[>..] = [0, 1];
+    let fibonacci_recurrence: u32[>..] = [1, 1];
+    let fibonacci_expected: u32[>..] = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
+    var recurrence_answer: u32 = 0;
+    for index in fibonacci_expected.len {
+        assert(ntt998244353_linear_recurrence_nth(fibonacci_initial, fibonacci_recurrence, index as! u64, recurrence_answer));
+        assert(recurrence_answer == fibonacci_expected[index]);
+    }
+    let large_fibonacci_index: u64 = 1000000000000000007;
+    assert(ntt998244353_linear_recurrence_nth(fibonacci_initial, fibonacci_recurrence, large_fibonacci_index, recurrence_answer));
+    assert(recurrence_answer == ntt998244353_fibonacci_pair(large_fibonacci_index).first);
+    let geometric_initial: u32[>..] = [3];
+    let geometric_recurrence: u32[>..] = [2];
+    assert(ntt998244353_linear_recurrence_nth(geometric_initial, geometric_recurrence, 100, recurrence_answer));
+    assert(recurrence_answer == (3 * ntt998244353_power(2, 100) % NTT998244353_MOD) as! u32);
+    let empty_recurrence: u32[>..] = [];
+    let mismatch_recurrence: u32[>..] = [1, 2];
+    assert(!ntt998244353_linear_recurrence_nth(empty_recurrence, empty_recurrence, 0, recurrence_answer));
+    assert(!ntt998244353_linear_recurrence_nth(geometric_initial, mismatch_recurrence, 20, recurrence_answer));
+    assert(ntt998244353_recurrence_order_fits(4194303));
+    assert(!ntt998244353_recurrence_order_fits(4194304));
+
+    var recurrence_state: u64 = 20261208;
+    for trial in 300 {
+        let order = (ntt998244353_test_random(recurrence_state) % 10 + 1) as! i64;
+        var random_initial: u32[>..] = [];
+        var random_recurrence: u32[>..] = [];
+        for _ in order {
+            random_initial.push(ntt998244353_test_random(recurrence_state) as! u32);
+            random_recurrence.push(ntt998244353_test_random(recurrence_state) as! u32);
+        }
+        let n = order + (ntt998244353_test_random(recurrence_state) % 300) as! i64;
+        let expected = ntt998244353_direct_recurrence(random_initial, random_recurrence, n);
+        assert(ntt998244353_linear_recurrence_nth(random_initial, random_recurrence, n as! u64, recurrence_answer));
+        assert(recurrence_answer == expected);
+    }
+
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
     ntt998244353_check(edge_left, edge_right);
@@ -406,5 +532,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT convolution and formal power series modulo 998244353: ok");
+    print("Goose NTT, formal power series, and Bostan-Mori recurrence checks: ok");
 }
