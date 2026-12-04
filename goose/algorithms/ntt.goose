@@ -286,6 +286,47 @@ fn ntt998244353_linear_recurrence_nth(initial: u32[:], recurrence: u32[:], n_sta
     return true;
 }
 
+fn ntt998244353_berlekamp_massey(sequence: u32[:], recurrence: u32[>..]&) {
+    recurrence = [];
+    var connection: u32[>..] = [1];
+    var previous: u32[>..] = [1];
+    var length = 0;
+    var shift = 1;
+    var previous_discrepancy: u32 = 1;
+    for position in sequence.len {
+        var discrepancy = (sequence[position] % NTT998244353_MOD) as! u32;
+        var degree = 1;
+        while degree <= length {
+            let product = ntt998244353_multiply(connection[degree], (sequence[position - degree] % NTT998244353_MOD) as! u32);
+            discrepancy = ((discrepancy as! u64 + product) % NTT998244353_MOD) as! u32;
+            degree += 1;
+        }
+        if discrepancy == 0 { shift += 1; continue; }
+
+        let old_connection = copy(connection);
+        let factor = ntt998244353_multiply(discrepancy, ntt998244353_power(previous_discrepancy, NTT998244353_MOD - 2) as! u32);
+        let required_length = previous.len + shift;
+        while connection.len < required_length { connection.push(0); }
+        for index in previous.len {
+            let at = index + shift;
+            let subtract = ntt998244353_multiply(factor, previous[index]);
+            connection[at] = ((connection[at] + NTT998244353_MOD - subtract) % NTT998244353_MOD) as! u32;
+        }
+
+        if 2 * length <= position {
+            length = position + 1 - length;
+            previous = copy(old_connection);
+            previous_discrepancy = discrepancy;
+            shift = 1;
+        } else {
+            shift += 1;
+        }
+    }
+    for degree in length {
+        recurrence.push(((NTT998244353_MOD - connection[degree + 1]) % NTT998244353_MOD) as! u32);
+    }
+}
+
 fn ntt998244353_direct_recurrence(initial: u32[:], recurrence: u32[:], n: i64) -> u32 {
     var sequence: u32[>..] = [];
     for index in (n + 1) { sequence.push(0); }
@@ -507,6 +548,83 @@ fn main() {
         assert(recurrence_answer == expected);
     }
 
+    var fibonacci_sequence: u32[>..] = [0, 1];
+    while fibonacci_sequence.len < 24 {
+        let last = fibonacci_sequence[fibonacci_sequence.len - 1];
+        let previous_term = fibonacci_sequence[fibonacci_sequence.len - 2];
+        fibonacci_sequence.push((last + previous_term) % (NTT998244353_MOD as! u32));
+    }
+    var inferred: u32[>..] = [];
+    ntt998244353_berlekamp_massey(fibonacci_sequence, inferred);
+    assert(inferred.len == 2 && inferred[0] == 1 && inferred[1] == 1);
+    var geometric_sequence: u32[>..] = [3];
+    while geometric_sequence.len < 20 {
+        geometric_sequence.push(geometric_sequence[geometric_sequence.len - 1] * 2);
+    }
+    ntt998244353_berlekamp_massey(geometric_sequence, inferred);
+    assert(inferred.len == 1 && inferred[0] == 2);
+    let zero_sequence: u32[>..] = [0, 0, 0, 0, 0];
+    ntt998244353_berlekamp_massey(zero_sequence, inferred);
+    assert(inferred.len == 0);
+    let empty_sequence: u32[>..] = [];
+    ntt998244353_berlekamp_massey(empty_sequence, inferred);
+    assert(inferred.len == 0);
+
+    var sequence_state: u64 = 20261209;
+    for trial in 300 {
+        var random_sequence: u32[>..] = [];
+        let sequence_length = (ntt998244353_test_random(sequence_state) % 160) as! i64;
+        for _ in sequence_length { random_sequence.push(ntt998244353_test_random(sequence_state) as! u32); }
+        ntt998244353_berlekamp_massey(random_sequence, inferred);
+        var position = inferred.len;
+        while position < random_sequence.len {
+            var value: u64 = 0;
+            for offset in inferred.len {
+                let term = ntt998244353_multiply(inferred[offset], random_sequence[position - offset - 1]);
+                value = (value + term) % NTT998244353_MOD;
+            }
+            assert(value as! u32 == (random_sequence[position] % NTT998244353_MOD) as! u32);
+            position += 1;
+        }
+    }
+
+    var generated_state: u64 = 20261210;
+    for trial in 200 {
+        let order = (ntt998244353_test_random(generated_state) % 10 + 1) as! i64;
+        var generated_initial: u32[>..] = [];
+        var generated_recurrence: u32[>..] = [];
+        for _ in order {
+            generated_initial.push(ntt998244353_test_random(generated_state) as! u32);
+            generated_recurrence.push(ntt998244353_test_random(generated_state) as! u32);
+        }
+        generated_initial[0] = 1;
+        var observed: u32[>..] = [];
+        for _ in (order * 8) { observed.push(0); }
+        for index in order { observed[index] = (generated_initial[index] % NTT998244353_MOD) as! u32; }
+        for index in order..observed.len {
+            observed[index] = ntt998244353_direct_recurrence(generated_initial, generated_recurrence, index);
+        }
+        let training_length = order * 3;
+        var training: u32[>..] = [];
+        for index in training_length { training.push(observed[index]); }
+        ntt998244353_berlekamp_massey(training, inferred);
+        assert(inferred.len > 0);
+        var position = inferred.len;
+        while position < observed.len {
+            var value: u64 = 0;
+            for offset in inferred.len {
+                let term = ntt998244353_multiply(inferred[offset], observed[position - offset - 1]);
+                value = (value + term) % NTT998244353_MOD;
+            }
+            assert(value as! u32 == observed[position]);
+            position += 1;
+        }
+        var inferred_initial: u32[>..] = [];
+        for index in inferred.len { inferred_initial.push(observed[index]); }
+        assert(ntt998244353_linear_recurrence_nth(inferred_initial, inferred, (observed.len - 1) as! u64, recurrence_answer));
+        assert(recurrence_answer == observed[observed.len - 1]);
+    }
+
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
     ntt998244353_check(edge_left, edge_right);
@@ -532,5 +650,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT, formal power series, and Bostan-Mori recurrence checks: ok");
+    print("Goose NTT, formal power series, and Berlekamp-Massey/Bostan-Mori recurrence checks: ok");
 }
