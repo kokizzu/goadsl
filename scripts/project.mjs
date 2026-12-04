@@ -103,6 +103,13 @@ if (operation === 'go-test') {
     'test', '-run=^(TestDinic|TestPushRelabel)', '-bench=^BenchmarkMaxFlowComparison$', '-benchmem',
     '-benchtime=200ms', '-count=3', './graph',
   ]);
+} else if (operation === 'go-test-scc') {
+  run('go', ['test', '-run=^(TestStronglyConnectedComponents|TestKosarajuStronglyConnectedComponents)', './graph']);
+} else if (operation === 'go-bench-scc') {
+  run('go', [
+    'test', '-run=^(TestStronglyConnectedComponents|TestKosarajuStronglyConnectedComponents)', '-bench=^BenchmarkSCCComparison$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './graph',
+  ]);
 } else if (operation === 'go-bench-landmark-astar') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-landmark-astar-go-cache-'));
   try {
@@ -273,6 +280,19 @@ if (operation === 'go-test') {
       run(compiler, ['build', '-O2', '-o', executable, source]);
       run(executable, []);
     }
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-scc') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-scc-'));
+  const source = path.join(root, 'goose/graph/scc_bench.goose');
+  const executable = path.join(temporaryDirectory, 'scc-bench');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, source]);
+    run(executable, []);
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }

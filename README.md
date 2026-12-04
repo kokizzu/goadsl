@@ -28,7 +28,7 @@ implementations.
 | Frequency sketches | generic Count-Min Sketch with epsilon/delta sizing, weighted updates, one-sided frequency estimates, overflow-safe merge, and clear; generic CountSketch with signed updates, median estimates, overflow-safe merge, and clear; generic Misra–Gries frequent-item summary with weighted updates, deterministic error bound, and merge; generic Space-Saving top-k summary with weighted updates, estimate/error intervals, and a min-heap plus Robin Hood index | Count-Min Sketch with epsilon/delta sizing, weighted updates, one-sided frequency estimates, overflow-safe merge, and clear; CountSketch with signed updates, median estimates, overflow-safe merge, and clear; Misra–Gries frequent-item summary with weighted updates, deterministic error bound, and merge; generic Space-Saving top-k summary with weighted updates, estimate/error intervals, and a min-heap plus Robin Hood index |
 | Quantile sketches | generic mergeable KLL with randomized compaction, observed-item quantiles, and rank queries | mergeable KLL with randomized compaction, observed-item quantiles, and rank queries |
 | Spatial indexes and geometry | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer Andrew monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9 | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9; R-tree uses fixed node arrays and supports up to eight dimensions |
-| Graphs | heap-based Dijkstra with path reconstruction; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths with negative-edge support; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
+| Graphs | heap-based Dijkstra with path reconstruction; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan and Kosaraju strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths with negative-edge support; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan and Kosaraju strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
 | Repeated point-to-point routes | ALT A* with directed landmark distance bounds; bidirectional Dijkstra with a prebuilt reverse adjacency list; Contraction Hierarchy with bounded witness searches, upward queries, and shortcut path expansion | Same ALT A*, bidirectional Dijkstra, and exact Contraction Hierarchy APIs |
 | Two edge-disjoint shortest paths | Suurballe with reduced costs; returns both paths and their original edge IDs | Same two-path result contract and edge-ID paths |
 | K shortest loopless paths | Yen spur-path enumeration for up to K distinct simple paths in nondecreasing cost order; Go exposes `NewLooplessPathGraph` for repeated queries | Same query contract with flat Goose path records |
@@ -53,7 +53,7 @@ toolchain, not universal rankings. Measured tables currently cover sorting,
 selection, searching, suffix-array construction, hash maps, priority queues,
 integer predecessor sets, minimum spanning forests, ordered maps, static range
 quantiles, static range minimum queries, point-to-point shortest paths,
-K-shortest loopless routes, two edge-disjoint routes, and maximum flow. More
+K-shortest loopless routes, two edge-disjoint routes, strongly connected components, and maximum flow. More
 categories will be added as their workloads are defined and verified.
 
 ### Sorting
@@ -793,6 +793,44 @@ highest-label rule](https://doi.org/10.1137/0218072). Run the matched
 correctness checks and benchmarks with `make go-test-max-flow`,
 `make goose-test-max-flow`, `make go-bench-max-flow`, and
 `make goose-bench-max-flow`.
+
+### Strongly connected components
+
+Iterative Tarjan and Kosaraju–Sharir partition the same 8,192-vertex directed
+graphs. The first workload has 1,024 strongly connected components of 8
+vertices, joined by one-way edges between consecutive groups (32,752 arcs).
+The second is one large strongly connected component with 32,768 arcs. Both
+results are checked against the planted partition. Fixture construction is
+outside timing; graph traversal, Kosaraju's transpose construction, and result
+storage are included. Values are medians [minimum–maximum] from three 200 ms
+samples in ns/call. Go reports allocations; Goose is compiled ahead of time
+with `goose build -O2`.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Go uses adjacency lists and returns nested component slices; Goose uses
+CSR input and flat component offsets/vertices. The algorithm comparison within
+each language uses the same input and output representation. Toolchain and API
+representation differences mean the Go and Goose absolute times are not a
+direct language ranking.
+
+| Graph | Method | Go median ns/call [min–max] | Go B/op | Go allocs/op | Goose median ns/call [min–max] |
+|---|---|---:|---:|---:|---:|
+| 1,024 components of 8 (V=8,192; E=32,752) | Tarjan | 1,516,839 [1,421,074–1,720,993] | 583,661 | 4,112 | 284,184 [283,089–336,836] |
+| 1,024 components of 8 (V=8,192; E=32,752) | Kosaraju–Sharir | 1,870,007 [1,735,611–2,040,080] | 919,532 | 4,114 | 477,456 [395,827–527,795] |
+| One large component (V=8,192; E=32,768) | Tarjan | 1,217,130 [1,008,078–1,315,653] | 660,774 | 25 | 283,533 [269,827–300,506] |
+| One large component (V=8,192; E=32,768) | Kosaraju–Sharir | 1,653,902 [1,454,467–1,859,878] | 996,670 | 27 | 359,890 [358,812–441,859] |
+
+| Algorithm | Time | Auxiliary space |
+|---|---|---|
+| Tarjan | O(V+E) | O(V+E) |
+| Kosaraju–Sharir | O(V+E) | O(V+E), including the transposed graph |
+
+Here V and E are the directed graph's vertex and arc counts. Tarjan makes one
+DFS pass; Kosaraju–Sharir makes two and stores the transpose. See [Tarjan's
+linear graph algorithms](https://doi.org/10.1137/0201010) and the [Princeton
+Kosaraju–Sharir reference](https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/KosarajuSharirSCC.html).
+Run `make go-test-scc`, `make goose-test-scc`, `make go-bench-scc`, and
+`make goose-bench-scc` for the paired checks and benchmarks.
 
 ## Checks
 
