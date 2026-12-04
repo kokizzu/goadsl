@@ -54,6 +54,11 @@ if (operation === 'go-test') {
     'test', '-run=^$', '-bench=^BenchmarkSearchComparison$', '-benchmem',
     '-benchtime=200ms', '-count=3', './algorithms',
   ]);
+} else if (operation === 'go-bench-hashmaps') {
+  run('go', [
+    'test', '-run=^$', '-bench=^BenchmarkHashMapComparison$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './hashmap',
+  ]);
 } else if (operation === 'go-version') {
   run('go', ['version']);
 } else if (operation === 'goose-test') {
@@ -70,5 +75,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie');
+  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie');
 }

@@ -126,6 +126,39 @@ Worst-case operation cost and auxiliary storage for the same searching category:
 | Jump search | O(√n) | O(1) |
 | Interpolation search | O(n) worst case; O(log log n) expected for uniform keys | O(1) |
 
+### Hash maps
+
+Build measurements insert 65,536 deterministic `uint64` keys spaced by three
+into a fresh map. Lookup measurements use the same populated map and 4,096
+deterministic queries, either existing keys or absent keys above the input
+range. Custom maps use the same SplitMix64-derived hash; Cuckoo hashing uses a
+second differently seeded hash. The built-in Go map supplies its own hash.
+Build time is median ns per map, allocated memory is MiB per map, and lookup
+time is median ns per operation. Each timing is the median of three 200 ms
+samples; all lookup answers are checked before timing.
+
+Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These are Go results;
+the matching Goose map implementations are not included in these timings.
+Run the comparison with `make go-bench-hashmaps`.
+
+| Map | Build (ns/map) | Allocated (MiB/map) | Get hit (ns/op) | Get miss (ns/op) |
+|---|---:|---:|---:|---:|
+| Go built-in map | 7,486,169 | 4.51 | 17.65 | 13.43 |
+| Robin Hood | 8,801,880 | 10.00 | 14.05 | 11.12 |
+| Cuckoo | 23,317,331 | 24.01 | 14.22 | 12.87 |
+| Swiss-inspired | 5,369,674 | 6.25 | 19.67 | 11.08 |
+
+Expected operation costs assume well-distributed hashes and the maps' normal
+load factors. All have linear worst cases under pathological collisions; the
+Cuckoo map's exact overflow stash can therefore make its lookup linear.
+
+| Map | Get | Set | Delete | Space |
+|---|---:|---:|---:|---:|
+| Go built-in map | O(1) average; O(n) worst | O(1) amortized; O(n) worst during growth | O(1) average; O(n) worst | O(n) |
+| Robin Hood | O(1) expected; O(n) worst | O(1) amortized; O(n) worst during growth | O(1) expected; O(n) worst | O(n) |
+| Cuckoo | O(1) expected; O(n) worst | O(1) expected amortized; O(n) worst | O(1) expected; O(n) worst | O(n) |
+| Swiss-inspired | O(1) expected; O(n) worst | O(1) amortized; O(n) worst during growth | O(1) expected; O(n) worst | O(n) |
+
 The integer predecessor set also includes a van Emde Boas implementation in
 Go and Goose. It supports 1–20-bit universes with O(1) minimum/maximum and
 O(log log U) membership, insertion, deletion, predecessor, and successor; its
