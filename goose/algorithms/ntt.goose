@@ -212,6 +212,105 @@ fn bitwise998244353_check(left: u32[:], right: u32[:]) {
     }
 }
 
+fn subset998244353_popcount(mask_start: i64) -> i64 {
+    var mask = mask_start;
+    var count = 0;
+    while mask > 0 {
+        count += mask & 1;
+        mask >>= 1;
+    }
+    return count;
+}
+
+fn subset998244353_convolution(left: u32[:], right: u32[:], universe_bits: i64, output: u32[>..]&) -> bool {
+    output = [];
+    if universe_bits < 0 || universe_bits > 16 { return false; }
+    let size = 1 << universe_bits;
+    if left.len != size || right.len != size { return false; }
+    let rank_count = universe_bits + 1;
+    let table_length = rank_count * size;
+    var left_ranks: u32[>..] = [];
+    var right_ranks: u32[>..] = [];
+    for _ in table_length { left_ranks.push(0); right_ranks.push(0); }
+    for mask in size {
+        let rank = subset998244353_popcount(mask);
+        left_ranks[rank * size + mask] = (left[mask] % NTT998244353_MOD) as! u32;
+        right_ranks[rank * size + mask] = (right[mask] % NTT998244353_MOD) as! u32;
+    }
+
+    for bit in universe_bits {
+        let bit_mask = 1 << bit;
+        for rank in rank_count {
+            let row = rank * size;
+            for mask in size {
+                if mask & bit_mask != 0 {
+                    let index = row + mask;
+                    let parent = row + (mask ^ bit_mask);
+                    left_ranks[index] = bitwise998244353_add(left_ranks[index], left_ranks[parent]);
+                    right_ranks[index] = bitwise998244353_add(right_ranks[index], right_ranks[parent]);
+                }
+            }
+        }
+    }
+
+    var products: u32[>..] = [];
+    for _ in table_length { products.push(0); }
+    for mask in size {
+        for rank in rank_count {
+            var value: u32 = 0;
+            for split in (rank + 1) {
+                let left_value = left_ranks[split * size + mask];
+                let right_value = right_ranks[(rank - split) * size + mask];
+                value = bitwise998244353_add(value, ntt998244353_multiply(left_value, right_value));
+            }
+            products[rank * size + mask] = value;
+        }
+    }
+
+    for bit in universe_bits {
+        let bit_mask = 1 << bit;
+        for rank in rank_count {
+            let row = rank * size;
+            for mask in size {
+                if mask & bit_mask != 0 {
+                    let index = row + mask;
+                    let parent = row + (mask ^ bit_mask);
+                    products[index] = bitwise998244353_subtract(products[index], products[parent]);
+                }
+            }
+        }
+    }
+
+    for mask in size {
+        let rank = subset998244353_popcount(mask);
+        output.push(products[rank * size + mask]);
+    }
+    return true;
+}
+
+fn subset998244353_naive(left: u32[:], right: u32[:]) -> u32[>..] {
+    var output: u32[>..] = [];
+    for _ in left.len { output.push(0); }
+    for left_mask in left.len {
+        for right_mask in right.len {
+            if left_mask & right_mask == 0 {
+                let target = left_mask | right_mask;
+                let product = ntt998244353_multiply((left[left_mask] % NTT998244353_MOD) as! u32, (right[right_mask] % NTT998244353_MOD) as! u32);
+                output[target] = bitwise998244353_add(output[target], product);
+            }
+        }
+    }
+    return output;
+}
+
+fn subset998244353_check(left: u32[:], right: u32[:], universe_bits: i64) {
+    var got: u32[>..] = [];
+    assert(subset998244353_convolution(left, right, universe_bits, got));
+    let want = subset998244353_naive(left, right);
+    assert(got.len == want.len);
+    for index in want.len { assert(got[index] == want[index]); }
+}
+
 fn ntt998244353_series_derivative(coefficients: u32[:], output: u32[>..]&) {
     output = [];
     if coefficients.len < 2 { return; }
@@ -782,6 +881,35 @@ fn main() {
         bitwise998244353_check(random_bitwise_left, random_bitwise_right);
     }
 
+    let subset_left: u32[>..] = [1, 2, 3, 4];
+    let subset_right: u32[>..] = [4, 3, 2, 1];
+    let subset_expected: u32[>..] = [4, 11, 14, 30];
+    var subset_result: u32[>..] = [];
+    assert(subset998244353_convolution(subset_left, subset_right, 2, subset_result));
+    assert(subset_result.len == subset_expected.len);
+    for index in subset_expected.len { assert(subset_result[index] == subset_expected[index]); }
+    let subset_identity: u32[>..] = [1, 0, 0, 0];
+    assert(subset998244353_convolution(subset_identity, subset_right, 2, subset_result));
+    for index in subset_right.len { assert(subset_result[index] == subset_right[index]); }
+    let singleton_left: u32[>..] = [7];
+    let singleton_right: u32[>..] = [9];
+    assert(subset998244353_convolution(singleton_left, singleton_right, 0, subset_result));
+    assert(subset_result.len == 1 && subset_result[0] == 63);
+    assert(!subset998244353_convolution(mismatched_bitwise, mismatched_bitwise, 0, subset_result));
+    assert(!subset998244353_convolution(singleton_left, singleton_right, 17, subset_result));
+    var subset_state: u64 = 20261212;
+    for trial in 250 {
+        let exponent = (ntt998244353_test_random(subset_state) % 7) as! i64;
+        let size = 1 << exponent;
+        var random_subset_left: u32[>..] = [];
+        var random_subset_right: u32[>..] = [];
+        for _ in size {
+            random_subset_left.push(ntt998244353_test_random(subset_state) as! u32);
+            random_subset_right.push(ntt998244353_test_random(subset_state) as! u32);
+        }
+        subset998244353_check(random_subset_left, random_subset_right, exponent);
+    }
+
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
     ntt998244353_check(edge_left, edge_right);
@@ -807,5 +935,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT, XOR/OR/AND convolution, formal power series, and recurrence checks: ok");
+    print("Goose NTT, XOR/OR/AND and subset convolution, formal power series, and recurrence checks: ok");
 }
