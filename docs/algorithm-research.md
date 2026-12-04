@@ -103,6 +103,8 @@ implemented features and their primary sources, not outstanding work.
 | Heavy-light decomposition | An iterative static tree decomposition supports point updates, ordered noncommutative path folds, subtree folds, LCA, and kth-ancestor queries. Construction is O(V); updates, subtree folds, LCA, and kth-ancestor queries are O(log V), while path folds are O(log² V). | Implemented in Go and Goose | [Sleator and Tarjan, A Data Structure for Dynamic Trees (1983)](https://doi.org/10.1016/0022-0000(83)90006-5) |
 | Link-cut tree | Splay-based dynamic forests support link, cut, connectivity, vertex-value updates, and ordered path folds with amortized O(log V) operations. | Implemented in Go and Goose | [Sleator and Tarjan, A Data Structure for Dynamic Trees (1983)](https://doi.org/10.1016/0022-0000(83)90006-5) |
 
+| van Emde Boas integer set | Maintains distinct keys from a bounded universe with O(1) min/max and O(log log U) membership, updates, predecessor, and successor. Cluster nodes are allocated on demand, dense cluster directories use O(U) worst-case space, and the public API caps the universe at 20 bits. | Implemented and tested in Go and Goose | [MIT 6.851 Advanced Data Structures, Lecture 11](https://ocw.mit.edu/courses/6-851-advanced-data-structures-spring-2012/5714d393dbd597b3f070ca4be17341ec_MIT6_851S12_L11.pdf) |
+
 ## Original feature inventory
 
 The data-structure and algorithm examples in `archive/2014/` now have generic

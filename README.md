@@ -39,6 +39,11 @@ implementations.
 
 This table is updated as implementations and matching tests are completed.
 
+The integer predecessor set also includes a van Emde Boas implementation in
+Go and Goose. It supports 1–20-bit universes with O(1) minimum/maximum and
+O(log log U) membership, insertion, deletion, predecessor, and successor; its
+dense cluster directories use O(U) worst-case space.
+
 Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
 non-empty or in-range preconditions; insertion and update operations return a

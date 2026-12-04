@@ -49,6 +49,14 @@ if (operation === 'go-test') {
   const files = await gooseFiles(path.join(root, 'goose'));
   if (files.length === 0) throw new Error('No Goose implementation files found');
   for (const file of files) run(compiler, ['run', file]);
+} else if (operation === 'goose-run') {
+  const source = process.argv[3];
+  if (!source || !source.endsWith('.goose')) throw new Error('Goose runner expects a .goose source path under goose/');
+  const absolute = path.resolve(root, source);
+  const gooseRoot = path.join(root, 'goose') + path.sep;
+  if (!absolute.startsWith(gooseRoot)) throw new Error('goose-run only accepts files under goose/');
+  const compiler = await gooseCompiler();
+  run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | goose-test');
+  throw new Error('Usage: make go-test | go-vet | goose-test | goose-test-van-emde-boas');
 }
