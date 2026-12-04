@@ -96,6 +96,122 @@ fn ntt998244353_convolution(left: u32[:], right: u32[:], output: u32[>..]&) -> b
     return true;
 }
 
+fn bitwise998244353_length_fits(length: i64) -> bool {
+    if length < 0 || length > NTT998244353_MAX_LENGTH { return false; }
+    return length == 0 || length & (length - 1) == 0;
+}
+
+fn bitwise998244353_add(left: u32, right: u32) -> u32 {
+    let modulus = NTT998244353_MOD as! u32;
+    let sum = left + right;
+    if sum >= modulus { return sum - modulus; }
+    return sum;
+}
+
+fn bitwise998244353_subtract(left: u32, right: u32) -> u32 {
+    let modulus = NTT998244353_MOD as! u32;
+    if left < right { return left + modulus - right; }
+    return left - right;
+}
+
+fn bitwise998244353_transform(values: u32[>..]&, kind: i64, inverse: bool) -> bool {
+    if !bitwise998244353_length_fits(values.len) || kind < 0 || kind > 2 { return false; }
+    for index in values.len { values[index] = (values[index] % NTT998244353_MOD) as! u32; }
+    let length = values.len;
+    if kind == 0 {
+        var half = 1;
+        while half < length {
+            let span = half * 2;
+            var start = 0;
+            while start < length {
+                for offset in half {
+                    let left = values[start + offset];
+                    let right = values[start + half + offset];
+                    values[start + offset] = bitwise998244353_add(left, right);
+                    values[start + half + offset] = bitwise998244353_subtract(left, right);
+                }
+                start += span;
+            }
+            half *= 2;
+        }
+        if inverse && length > 0 {
+            let inverse_length = ntt998244353_power(length as! u64, NTT998244353_MOD - 2) as! u32;
+            for index in length { values[index] = ntt998244353_multiply(values[index], inverse_length); }
+        }
+        return true;
+    }
+
+    var bit = 1;
+    while bit < length {
+        for mask in length {
+            if kind == 1 && mask & bit != 0 {
+                if inverse { values[mask] = bitwise998244353_subtract(values[mask], values[mask ^ bit]); }
+                else { values[mask] = bitwise998244353_add(values[mask], values[mask ^ bit]); }
+            } else if kind == 2 && mask & bit == 0 {
+                if inverse { values[mask] = bitwise998244353_subtract(values[mask], values[mask | bit]); }
+                else { values[mask] = bitwise998244353_add(values[mask], values[mask | bit]); }
+            }
+        }
+        bit *= 2;
+    }
+    return true;
+}
+
+fn bitwise998244353_convolution(left: u32[:], right: u32[:], kind: i64, output: u32[>..]&) -> bool {
+    output = [];
+    if left.len != right.len || !bitwise998244353_length_fits(left.len) || kind < 0 || kind > 2 { return false; }
+    if left.len == 0 { return true; }
+    var a: u32[>..] = [];
+    var b: u32[>..] = [];
+    for index in left.len {
+        a.push((left[index] % NTT998244353_MOD) as! u32);
+        b.push((right[index] % NTT998244353_MOD) as! u32);
+    }
+    assert(bitwise998244353_transform(a, kind, false));
+    assert(bitwise998244353_transform(b, kind, false));
+    for index in a.len { a[index] = ntt998244353_multiply(a[index], b[index]); }
+    assert(bitwise998244353_transform(a, kind, true));
+    for index in a.len { output.push(a[index]); }
+    return true;
+}
+
+fn bitwise998244353_xor_convolution(left: u32[:], right: u32[:], output: u32[>..]&) -> bool {
+    return bitwise998244353_convolution(left, right, 0, output);
+}
+
+fn bitwise998244353_or_convolution(left: u32[:], right: u32[:], output: u32[>..]&) -> bool {
+    return bitwise998244353_convolution(left, right, 1, output);
+}
+
+fn bitwise998244353_and_convolution(left: u32[:], right: u32[:], output: u32[>..]&) -> bool {
+    return bitwise998244353_convolution(left, right, 2, output);
+}
+
+fn bitwise998244353_naive(left: u32[:], right: u32[:], kind: i64) -> u32[>..] {
+    var output: u32[>..] = [];
+    for _ in left.len { output.push(0); }
+    for left_index in left.len {
+        for right_index in right.len {
+            var target = left_index ^ right_index;
+            if kind == 1 { target = left_index | right_index; }
+            if kind == 2 { target = left_index & right_index; }
+            let product = ntt998244353_multiply((left[left_index] % NTT998244353_MOD) as! u32, (right[right_index] % NTT998244353_MOD) as! u32);
+            output[target] = bitwise998244353_add(output[target], product);
+        }
+    }
+    return output;
+}
+
+fn bitwise998244353_check(left: u32[:], right: u32[:]) {
+    for kind in 3 {
+        var got: u32[>..] = [];
+        assert(bitwise998244353_convolution(left, right, kind, got));
+        let want = bitwise998244353_naive(left, right, kind);
+        assert(got.len == want.len);
+        for index in want.len { assert(got[index] == want[index]); }
+    }
+}
+
 fn ntt998244353_series_derivative(coefficients: u32[:], output: u32[>..]&) {
     output = [];
     if coefficients.len < 2 { return; }
@@ -625,6 +741,47 @@ fn main() {
         assert(recurrence_answer == observed[observed.len - 1]);
     }
 
+    let bitwise_left: u32[>..] = [1, 2, 3, 4];
+    let bitwise_right: u32[>..] = [4, 3, 2, 1];
+    let bitwise_xor_expected: u32[>..] = [20, 22, 28, 30];
+    let bitwise_or_expected: u32[>..] = [4, 17, 20, 59];
+    let bitwise_and_expected: u32[>..] = [59, 20, 17, 4];
+    var bitwise_result: u32[>..] = [];
+    assert(bitwise998244353_xor_convolution(bitwise_left, bitwise_right, bitwise_result));
+    for index in bitwise_xor_expected.len { assert(bitwise_result[index] == bitwise_xor_expected[index]); }
+    assert(bitwise998244353_or_convolution(bitwise_left, bitwise_right, bitwise_result));
+    for index in bitwise_or_expected.len { assert(bitwise_result[index] == bitwise_or_expected[index]); }
+    assert(bitwise998244353_and_convolution(bitwise_left, bitwise_right, bitwise_result));
+    for index in bitwise_and_expected.len { assert(bitwise_result[index] == bitwise_and_expected[index]); }
+    let empty_bitwise: u32[>..] = [];
+    assert(bitwise998244353_xor_convolution(empty_bitwise, empty_bitwise, bitwise_result));
+    assert(bitwise_result.len == 0);
+    let mismatched_bitwise: u32[>..] = [1, 2];
+    let invalid_bitwise: u32[>..] = [1, 2, 3];
+    assert(!bitwise998244353_xor_convolution(bitwise_left, mismatched_bitwise, bitwise_result));
+    assert(!bitwise998244353_or_convolution(invalid_bitwise, invalid_bitwise, bitwise_result));
+    for kind in 3 {
+        var bitwise_round_trip: u32[>..] = [11, 998244354, 2, 998244352, 17, 42, 99, 123456789];
+        let bitwise_original = copy(bitwise_round_trip);
+        assert(bitwise998244353_transform(bitwise_round_trip, kind, false));
+        assert(bitwise998244353_transform(bitwise_round_trip, kind, true));
+        for index in bitwise_original.len {
+            assert(bitwise_round_trip[index] == (bitwise_original[index] % NTT998244353_MOD) as! u32);
+        }
+    }
+    var bitwise_state: u64 = 20261211;
+    for trial in 250 {
+        let exponent = (ntt998244353_test_random(bitwise_state) % 7) as! i64;
+        let length = 1 << exponent;
+        var random_bitwise_left: u32[>..] = [];
+        var random_bitwise_right: u32[>..] = [];
+        for _ in length {
+            random_bitwise_left.push(ntt998244353_test_random(bitwise_state) as! u32);
+            random_bitwise_right.push(ntt998244353_test_random(bitwise_state) as! u32);
+        }
+        bitwise998244353_check(random_bitwise_left, random_bitwise_right);
+    }
+
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
     ntt998244353_check(edge_left, edge_right);
@@ -650,5 +807,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT, formal power series, and Berlekamp-Massey/Bostan-Mori recurrence checks: ok");
+    print("Goose NTT, XOR/OR/AND convolution, formal power series, and recurrence checks: ok");
 }
