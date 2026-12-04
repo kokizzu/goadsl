@@ -30,7 +30,8 @@ implementations.
 | Spatial indexes and geometry | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer Andrew monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9 | static balanced k-d tree; dynamic R-tree with quadratic splits, intersection search, and condensing deletion; exact integer monotone-chain convex hull, rotating-calipers diameter, and divide-and-conquer closest pair for coordinates within ±1e9; R-tree uses fixed node arrays and supports up to eight dimensions |
 | Graphs | heap-based Dijkstra with path reconstruction; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Bellman–Ford shortest paths with negative-edge and reachable-negative-cycle handling; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths for sparse graphs with negative edges; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds | heap-based Dijkstra and Bellman–Ford over compressed sparse rows; DAG shortest paths in O(V+E), including negative edges; A* goal-directed shortest paths with admissible heuristics; Floyd–Warshall dense-graph all-pairs shortest paths with negative-edge and negative-cycle handling; Johnson all-pairs shortest paths with negative-edge support; Hungarian minimum-cost maximum-cardinality rectangular assignment; Kruskal minimum spanning forest; Stoer–Wagner global minimum cut for nonnegative undirected weighted graphs; Gomory–Hu pairwise minimum-cut trees with O(log V) queries; Edmonds blossom maximum-cardinality matching in general graphs; Dinic and highest-label push-relabel maximum flow with a gap heuristic; successive-shortest-path min-cost max-flow with potentials; Hopcroft–Karp maximum bipartite matching over compressed sparse rows; Kahn topological ordering with cycle detection; directed and undirected Eulerian trails and circuits; iterative undirected bridges and articulation points; vertex-biconnected edge blocks with articulation points; disjoint-set union (union-find) with path compression; rollback disjoint-set union with snapshots and reversible unions; offline dynamic connectivity for edge-add/remove timelines; iterative Tarjan strongly connected components; Lengauer–Tarjan immediate dominators; implication-graph 2-SAT solver with assignment; generic link-cut tree for dynamic forests and ordered path folds |
 | Repeated point-to-point routes | ALT A* with directed landmark distance bounds; bidirectional Dijkstra with a prebuilt reverse adjacency list; Contraction Hierarchy with bounded witness searches, upward queries, and shortcut path expansion | Same ALT A*, bidirectional Dijkstra, and exact Contraction Hierarchy APIs |
-| K shortest loopless paths | Yen spur-path enumeration for up to K distinct simple paths in nondecreasing cost order; Go exposes NewLooplessPathGraph for repeated queries | Same query contract with flat Goose path records |
+| Two edge-disjoint shortest paths | Suurballe with reduced costs; returns both paths and their original edge IDs | Same two-path result contract and edge-ID paths |
+| K shortest loopless paths | Yen spur-path enumeration for up to K distinct simple paths in nondecreasing cost order; Go exposes `NewLooplessPathGraph` for repeated queries | Same query contract with flat Goose path records |
 | Minimum spanning forests | Kruskal, Borůvka, and indexed-heap Prim algorithms for undirected weighted graphs, including disconnected inputs | Same Kruskal, Borůvka, and indexed-heap Prim minimum spanning forest algorithms |
 | Dynamic forests | Euler-tour tree with edge-ID link/cut, connectivity, and component-size queries in expected O(log V) per operation | Same randomized implicit-treap Euler-tour representation and operations |
 | Rooted directed spanning trees | Chu–Liu/Edmonds minimum arborescence with negative and parallel edge support; returns parent vertices and selected input edge indexes | Chu–Liu/Edmonds with signed 128-bit reduced costs; returns `false` for invalid, unreachable, or overflowing inputs |
@@ -51,7 +52,7 @@ local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
 selection, searching, suffix-array construction, hash maps, priority queues,
 integer predecessor sets, minimum spanning forests, ordered maps, and
-point-to-point shortest paths, and K-shortest loopless routes. More
+point-to-point shortest paths, K-shortest loopless routes, and two edge-disjoint routes. More
 categories will be added as their workloads are defined and verified.
 
 ### Sorting
@@ -626,8 +627,8 @@ vertices, 528 directed arcs). Graph construction is outside the timed region in
 both languages. Each measured operation returns eight routes; correctness checks
 verify the route count and checksum on every iteration. Values are medians
 [minimum–maximum] from three 200 ms samples in ns/call. Go also reports
-allocations. Run with make go-bench-yen-k-shortest and
-make goose-bench-yen-k-shortest.
+allocations. Run with `make go-bench-yen-k-shortest` and
+`make goose-bench-yen-k-shortest`.
 
 Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
 5950X.
@@ -649,6 +650,41 @@ bound performs up to V spur searches for each of K accepted routes. Parallel
 arcs are treated as one minimum-weight transition, self-loops are ignored in
 loopless routes, and complete paths are compared when hashes collide. Equal-cost
 route order is deterministic but unspecified.
+
+### Two edge-disjoint shortest paths
+
+Suurballe finds the minimum-total-weight pair of edge-disjoint routes from
+vertex 0 to vertex 143 on the same deterministic 12×12 undirected weighted
+grid (144 vertices, 528 directed arcs). The comparison baseline sends two units
+through the existing successive-shortest-path min-cost-flow implementation.
+Both include algorithm graph construction in each timed call, verify that two
+routes or units are returned, and check the same optimum cost. Min-cost flow
+reports flow and cost; only Suurballe reconstructs both original edge-ID paths.
+Values are medians [minimum–maximum] from three 200 ms samples in ns/call. Go
+also reports allocations. Run with `make go-bench-suurballe` and
+`make goose-bench-suurballe`.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X.
+
+| Method | Go median ns/call [min–max] | Go B/op | Go allocs/op | Goose median ns/call [min–max] |
+|---|---:|---:|---:|---:|
+| Suurballe | 94,347 [90,635–94,463] | 58,690 | 473 | 14,615 [12,699–17,478] |
+| Min-cost max-flow (2 units) | 130,064 [130,003–134,158] | 71,859 | 800 | 23,163 [22,178–25,470] |
+
+On this grid, Suurballe has lower median time and fewer Go allocations than
+the general min-cost-flow baseline. These local measurements do not predict
+results for other graph shapes or costs.
+
+| Method | Query time | Auxiliary space |
+|---|---|---|
+| Suurballe (two paths) | O((V + E) log(V + E)) with two lazy-heap Dijkstra searches; edge-disjoint path decomposition is O(V + E) | O(V + E) |
+| Successive-shortest-path min-cost flow (A augmentations) | O(VE + A E log(E + V)) for initial Bellman–Ford potentials and A Dijkstra augmentations | O(V + E) |
+
+Here V and E are graph size. The min-cost-flow comparison sends A=2 units; its
+general API also supports signed costs when the residual graph has no negative
+cycle. Suurballe requires nonnegative input weights and returns an error if
+fewer than two edge-disjoint paths exist.
 
 ## Checks
 

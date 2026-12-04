@@ -8,8 +8,10 @@
 .PHONY: go-format-bidirectional-dijkstra go-test-bidirectional-dijkstra go-bench-bidirectional-dijkstra goose-test-bidirectional-dijkstra goose-bench-bidirectional-dijkstra
 .PHONY: go-format-landmark-astar go-test-landmark-astar go-bench-landmark-astar goose-test-landmark-astar goose-bench-landmark-astar
 .PHONY: go-format-yen-k-shortest go-test-yen-k-shortest go-bench-yen-k-shortest goose-test-yen-k-shortest goose-bench-yen-k-shortest
+.PHONY: go-format-suurballe go-test-suurballe go-bench-suurballe goose-test-suurballe goose-bench-suurballe
 
 go-format: go-format-yen-k-shortest
+go-format: go-format-suurballe
 
 go-format-yen-k-shortest:
 	node scripts/format-go.mjs graph/yen_k_shortest.go graph/yen_k_shortest_test.go graph/yen_k_shortest_bench_test.go
@@ -25,6 +27,21 @@ goose-test-yen-k-shortest:
 
 goose-bench-yen-k-shortest:
 	node scripts/project.mjs goose-bench-yen-k-shortest
+
+go-format-suurballe:
+	node scripts/format-go.mjs graph/suurballe.go graph/suurballe_test.go graph/suurballe_bench_test.go
+
+go-test-suurballe:
+	node scripts/project.mjs go-test-suurballe
+
+go-bench-suurballe:
+	node scripts/project.mjs go-bench-suurballe
+
+goose-test-suurballe:
+	node scripts/project.mjs goose-run goose/graph/suurballe.goose
+
+goose-bench-suurballe:
+	node scripts/project.mjs goose-bench-suurballe
 
 go-format-landmark-astar:
 	node scripts/format-go.mjs graph/landmark_astar.go graph/landmark_astar_test.go graph/contraction_hierarchy_bench_test.go
