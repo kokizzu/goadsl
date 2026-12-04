@@ -118,6 +118,38 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-contraction-hierarchy') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-contraction-hierarchy-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestContractionHierarchy', './graph'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-contraction-hierarchy') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-contraction-hierarchy-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestContractionHierarchy', '-bench=^BenchmarkContractionHierarchyComparison$', '-benchmem',
+      '-benchtime=200ms', '-count=3', './graph',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-contraction-hierarchy') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-contraction-hierarchy-'));
+  const executable = path.join(temporaryDirectory, 'contraction-hierarchy');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/graph/contraction_hierarchy_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'goose-bench-suffix-array') {
   const compiler = await gooseCompiler();
   run(compiler, ['version']);
@@ -293,5 +325,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: see Makefile targets, including go-test-suffix-array, goose-test-suffix-array, go-bench-suffix-array, and goose-bench-suffix-array');
+  throw new Error('Usage: see Makefile targets, including Go and Goose contraction-hierarchy and suffix-array checks and benchmarks');
 }
