@@ -44,9 +44,9 @@ This table is updated as implementations and matching tests are completed.
 Comparisons are grouped by operation category so alternatives have the same
 input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
-toolchain, not universal rankings. Sorting and searching are the first measured
-categories; further categories will be added as their workloads are defined and
-verified.
+toolchain, not universal rankings. Measured tables currently cover sorting,
+searching, hash maps, and integer predecessor sets. More categories will be
+added as their workloads are defined and verified.
 
 ### Sorting
 
@@ -159,19 +159,39 @@ Cuckoo map's exact overflow stash can therefore make its lookup linear.
 | Cuckoo | O(1) expected; O(n) worst | O(1) expected amortized; O(n) worst | O(1) expected; O(n) worst | O(n) |
 | Swiss-inspired | O(1) expected; O(n) worst | O(1) amortized; O(n) worst during growth | O(1) expected; O(n) worst | O(n) |
 
-The integer predecessor set also includes a van Emde Boas implementation in
-Go and Goose. It supports 1–20-bit universes with O(1) minimum/maximum and
-O(log log U) membership, insertion, deletion, predecessor, and successor; its
-dense cluster directories use O(U) worst-case space.
+### Integer predecessor sets
 
-The X-fast trie handles the full 64-bit key width: membership takes expected
-O(1), predecessor and successor expected O(log log U), and updates expected
-O(log U), using O(n log U) prefix-index space.
+The table compares X-fast, Y-fast, and van Emde Boas sets with the same 2,048
+keys from a 12-bit universe (`U=4,096`). Inserts use one fixed deterministic
+permutation. Hit and miss lookups use 2,048 fixed queries each; predecessor and
+successor cycle through a deterministic permutation of the universe. Package
+tests check every query against a sorted reference set before timing. Build
+values are median ns per new set; lookup values are median ns/op. Each is the
+median of three 200 ms samples, with allocations reported for the build.
 
-The Y-fast trie also supports 1–64-bit universes. It keeps a random 1/log(U)
-sample of keys in the X-fast index and stores each sample's interval in a
-treap. Membership, updates, predecessor/successor, and min/max take expected
-O(log log U) time with O(n) expected space.
+Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These timings measure Go;
+the Goose counterparts are correctness-tested but not included. Run them with
+`make go-bench-ordered-sets`.
+
+| Set | Build 2,048 (ns/set) | Build B/op | Build allocs/op | Contains hit (ns/op) | Contains miss (ns/op) | Predecessor (ns/op) | Successor (ns/op) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| X-fast | 1,200,034 | 1,751,547 | 164 | 12.53 | 11.30 | 68.51 | 61.24 |
+| Y-fast | 626,594 | 485,201 | 151 | 112.8 | 77.24 | 123.0 | 116.3 |
+| van Emde Boas | 25,178 | 5,816 | 68 | 6.860 | 6.851 | 9.480 | 9.168 |
+
+Theoretical operation bounds for the same ordered-set category:
+
+| Set | Contains | Insert / delete | Min / max | Predecessor / successor | Space |
+|---|---:|---:|---:|---:|---:|
+| X-fast | O(1) expected | O(log U) expected | O(1) | O(log log U) expected | O(n log U) |
+| Y-fast | O(log log U) expected | O(log log U) expected | O(log log U) expected | O(log log U) expected | O(n) expected |
+| van Emde Boas | O(log log U) worst | O(log log U) worst | O(1) | O(log log U) worst | O(U) worst |
+
+The van Emde Boas set supports 1–20-bit universes. X-fast and Y-fast support
+1–64-bit universes. The Y-fast trie indexes a random 1/log(U) sample in an
+X-fast trie and stores each sample's interval in a randomized treap. The X-fast
+trie uses prefix hash tables and O(n log U) space; it supports full-width
+64-bit keys.
 
 Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
