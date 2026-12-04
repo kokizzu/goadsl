@@ -1,6 +1,7 @@
 import std;
 import os;
 import .collections;
+import .d_ary_heap;
 import .min_max_heap;
 import .pairing_heap;
 import .fibonacci_heap;
@@ -46,6 +47,14 @@ fn priority_queue_run_binary(input: i64[:], output: i64[>..]&) {
     for value in input { binary_heap_push(heap, value, priority_queue_less); }
     for index in output.len { output[index] = binary_heap_pop(heap, priority_queue_less); }
     assert(heap.values.len == 0);
+}
+
+fn priority_queue_run_4ary(input: i64[:], output: i64[>..]&) {
+    var heap = DAryHeap<i64> {};
+    assert(dary_heap_init(heap, 4));
+    for value in input { assert(dary_heap_push(heap, value, priority_queue_less)); }
+    for index in output.len { assert(dary_heap_pop(heap, output[index], priority_queue_less)); }
+    assert(dary_heap_len(heap) == 0);
 }
 
 fn priority_queue_run_minmax(input: i64[:], output: i64[>..]&) {
@@ -128,6 +137,25 @@ fn priority_queue_measure_minmax(input: i64[:], expected: i64[:]) -> i64[3] {
     return samples;
 }
 
+fn priority_queue_measure_4ary(input: i64[:], expected: i64[:]) -> i64[3] {
+    var output: i64[>..] = [];
+    output.resize(PRIORITY_QUEUE_N, 0);
+    var samples: i64[3] = [0, 0, 0];
+    for sample in 3 {
+        var elapsed: i64 = 0;
+        var operations: i64 = 0;
+        while elapsed < PRIORITY_QUEUE_SAMPLE_NS {
+            let start = clock_ns();
+            priority_queue_run_4ary(input, output);
+            elapsed += clock_ns() - start;
+            assert(priority_queue_equal(output, expected));
+            operations += 1;
+        }
+        samples[sample] = elapsed / operations;
+    }
+    return samples;
+}
+
 fn priority_queue_measure_pairing(input: i64[:], expected: i64[:]) -> i64[3] {
     var output: i64[>..] = [];
     output.resize(PRIORITY_QUEUE_N, 0);
@@ -170,11 +198,13 @@ fn main() {
     let input = priority_queue_input();
     let expected = priority_queue_expected(input);
     let binary = priority_queue_measure_binary(input, expected);
+    let four_ary = priority_queue_measure_4ary(input, expected);
     let minmax = priority_queue_measure_minmax(input, expected);
     let pairing = priority_queue_measure_pairing(input, expected);
     let fibonacci = priority_queue_measure_fibonacci(input, expected);
     print("language\theap\tmedian_ns_insert_drain\tmin_ns_insert_drain\tmax_ns_insert_drain");
     priority_queue_emit("Binary heap", binary);
+    priority_queue_emit("4-ary heap", four_ary);
     priority_queue_emit("Min-max heap", minmax);
     priority_queue_emit("Pairing heap", pairing);
     priority_queue_emit("Fibonacci heap", fibonacci);

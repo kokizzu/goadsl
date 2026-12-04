@@ -32,9 +32,30 @@ func priorityQueueInput() []int64 {
 func priorityQueueCases() []priorityQueueBenchmarkCase {
 	return []priorityQueueBenchmarkCase{
 		{name: "Binary-heap", run: runBinaryPriorityQueue},
+		{name: "4-ary-heap", run: runFourAryPriorityQueue},
 		{name: "Min-max-heap", run: runMinMaxPriorityQueue},
 		{name: "Pairing-heap", run: runPairingPriorityQueue},
 		{name: "Fibonacci-heap", run: runFibonacciPriorityQueue},
+	}
+}
+
+func runFourAryPriorityQueue(input, output []int64) {
+	heap, err := NewDAryHeap(4, priorityQueueLess)
+	if err != nil {
+		panic(err)
+	}
+	for _, value := range input {
+		heap.Push(value)
+	}
+	for index := range output {
+		value, ok := heap.Pop()
+		if !ok {
+			panic("4-ary heap became empty before it was drained")
+		}
+		output[index] = value
+	}
+	if !heap.Empty() {
+		panic("4-ary heap contained values after it was drained")
 	}
 }
 

@@ -142,7 +142,7 @@ if (operation === 'go-test') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-priority-queue-go-cache-'));
   try {
     run('go', [
-      'test', '-run=^Test(PriorityQueueImplementationsAgree|PairingHeap|FibonacciHeap)', '-bench=^BenchmarkPriorityQueueComparison$', '-benchmem',
+      'test', '-run=^Test(PriorityQueueImplementationsAgree|DAryHeap|PairingHeap|FibonacciHeap)', '-bench=^BenchmarkPriorityQueueComparison$', '-benchmem',
       '-benchtime=200ms', '-count=3', './collections',
     ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
   } finally {
