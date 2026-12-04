@@ -311,6 +311,77 @@ fn subset998244353_check(left: u32[:], right: u32[:], universe_bits: i64) {
     for index in want.len { assert(got[index] == want[index]); }
 }
 
+fn polynomial998244353_trim(values: u32[:], output: u32[>..]&) {
+    output = [];
+    var length = values.len;
+    while length > 0 && values[length - 1] % NTT998244353_MOD == 0 { length -= 1; }
+    for index in length { output.push((values[index] % NTT998244353_MOD) as! u32); }
+}
+
+fn polynomial998244353_divmod(dividend: u32[:], divisor: u32[:], quotient: u32[>..]&, remainder: u32[>..]&) -> bool {
+    quotient = [];
+    remainder = [];
+    if dividend.len > 4194304 || divisor.len > 4194304 { return false; }
+    var a: u32[>..] = [];
+    var b: u32[>..] = [];
+    polynomial998244353_trim(dividend, a);
+    polynomial998244353_trim(divisor, b);
+    if b.len == 0 { return false; }
+    if a.len == 0 { return true; }
+    if a.len < b.len { remainder = copy(a); return true; }
+    if b.len == 1 {
+        let inverse = ntt998244353_power(b[0], NTT998244353_MOD - 2) as! u32;
+        for index in a.len { quotient.push(ntt998244353_multiply(a[index], inverse)); }
+        return true;
+    }
+
+    let quotient_length = a.len - b.len + 1;
+    var reversed_dividend: u32[>..] = [];
+    var reversed_divisor: u32[>..] = [];
+    for index in quotient_length { reversed_dividend.push(a[a.len - 1 - index]); }
+    for index in b.len { reversed_divisor.push(b[b.len - 1 - index]); }
+    var inverse: u32[>..] = [];
+    if !ntt998244353_series_inverse(reversed_divisor, quotient_length, inverse) { return false; }
+    var quotient_reversed: u32[>..] = [];
+    if !ntt998244353_convolution(reversed_dividend, inverse, quotient_reversed) { return false; }
+    for index in quotient_length { quotient.push(quotient_reversed[quotient_length - 1 - index]); }
+    var product: u32[>..] = [];
+    if !ntt998244353_convolution(quotient, b, product) { return false; }
+    var raw_remainder: u32[>..] = [];
+    for index in a.len {
+        var product_coefficient: u32 = 0;
+        if index < product.len { product_coefficient = product[index]; }
+        raw_remainder.push(bitwise998244353_subtract(a[index], product_coefficient));
+    }
+    polynomial998244353_trim(raw_remainder, remainder);
+    return remainder.len < b.len;
+}
+
+fn polynomial998244353_naive_divmod(dividend: u32[:], divisor: u32[:], quotient: u32[>..]&, remainder: u32[>..]&) {
+    polynomial998244353_trim(dividend, remainder);
+    var normalized_divisor: u32[>..] = [];
+    polynomial998244353_trim(divisor, normalized_divisor);
+    quotient = [];
+    if remainder.len < normalized_divisor.len { return; }
+    for _ in (remainder.len - normalized_divisor.len + 1) { quotient.push(0); }
+    let inverse_leading = ntt998244353_power(normalized_divisor[normalized_divisor.len - 1], NTT998244353_MOD - 2) as! u32;
+    while remainder.len >= normalized_divisor.len {
+        let shift = remainder.len - normalized_divisor.len;
+        let factor = ntt998244353_multiply(remainder[remainder.len - 1], inverse_leading);
+        quotient[shift] = factor;
+        for index in normalized_divisor.len {
+            let product = ntt998244353_multiply(factor, normalized_divisor[index]);
+            remainder[shift + index] = bitwise998244353_subtract(remainder[shift + index], product);
+        }
+        var trimmed: u32[>..] = [];
+        polynomial998244353_trim(remainder, trimmed);
+        remainder = copy(trimmed);
+    }
+    var trimmed_quotient: u32[>..] = [];
+    polynomial998244353_trim(quotient, trimmed_quotient);
+    quotient = copy(trimmed_quotient);
+}
+
 fn ntt998244353_series_derivative(coefficients: u32[:], output: u32[>..]&) {
     output = [];
     if coefficients.len < 2 { return; }
@@ -910,6 +981,44 @@ fn main() {
         subset998244353_check(random_subset_left, random_subset_right, exponent);
     }
 
+    let division_dividend: u32[>..] = [1, 2, 3, 4];
+    let division_divisor: u32[>..] = [1, 1];
+    let division_expected_quotient: u32[>..] = [3, 998244352, 4];
+    let division_expected_remainder: u32[>..] = [998244351];
+    var division_quotient: u32[>..] = [];
+    var division_remainder: u32[>..] = [];
+    assert(polynomial998244353_divmod(division_dividend, division_divisor, division_quotient, division_remainder));
+    assert(division_quotient.len == division_expected_quotient.len && division_remainder.len == division_expected_remainder.len);
+    for index in division_quotient.len { assert(division_quotient[index] == division_expected_quotient[index]); }
+    for index in division_remainder.len { assert(division_remainder[index] == division_expected_remainder[index]); }
+    let constant_dividend: u32[>..] = [12, 18, 0];
+    let constant_divisor: u32[>..] = [6, 0];
+    assert(polynomial998244353_divmod(constant_dividend, constant_divisor, division_quotient, division_remainder));
+    assert(division_quotient.len == 2 && division_quotient[0] == 2 && division_quotient[1] == 3 && division_remainder.len == 0);
+    let lower_degree: u32[>..] = [5, 7];
+    let higher_divisor: u32[>..] = [1, 2, 3];
+    assert(polynomial998244353_divmod(lower_degree, higher_divisor, division_quotient, division_remainder));
+    assert(division_quotient.len == 0 && division_remainder.len == 2 && division_remainder[0] == 5 && division_remainder[1] == 7);
+    let zero_divisor: u32[>..] = [0, 998244353];
+    assert(!polynomial998244353_divmod(division_dividend, zero_divisor, division_quotient, division_remainder));
+    var division_state: u64 = 20261213;
+    for trial in 350 {
+        var random_dividend: u32[>..] = [];
+        var random_divisor: u32[>..] = [];
+        let dividend_length = (ntt998244353_test_random(division_state) % 96) as! i64;
+        let divisor_length = (ntt998244353_test_random(division_state) % 48 + 1) as! i64;
+        for _ in dividend_length { random_dividend.push(ntt998244353_test_random(division_state) as! u32); }
+        for _ in divisor_length { random_divisor.push(ntt998244353_test_random(division_state) as! u32); }
+        if random_divisor[random_divisor.len - 1] % NTT998244353_MOD == 0 { random_divisor[random_divisor.len - 1] = 1; }
+        assert(polynomial998244353_divmod(random_dividend, random_divisor, division_quotient, division_remainder));
+        var expected_quotient: u32[>..] = [];
+        var expected_remainder: u32[>..] = [];
+        polynomial998244353_naive_divmod(random_dividend, random_divisor, expected_quotient, expected_remainder);
+        assert(division_quotient.len == expected_quotient.len && division_remainder.len == expected_remainder.len);
+        for index in division_quotient.len { assert(division_quotient[index] == expected_quotient[index]); }
+        for index in division_remainder.len { assert(division_remainder[index] == expected_remainder[index]); }
+    }
+
     let edge_left: u32[>..] = [998244352, 998244354, 4294967295];
     let edge_right: u32[>..] = [2, 0, 998244353];
     ntt998244353_check(edge_left, edge_right);
@@ -935,5 +1044,5 @@ fn main() {
         for _ in right_length { b.push(ntt998244353_test_random(state) as! u32); }
         ntt998244353_check(a, b);
     }
-    print("Goose NTT, XOR/OR/AND and subset convolution, formal power series, and recurrence checks: ok");
+    print("Goose NTT, bitwise and subset convolution, polynomial division, formal power series, and recurrence checks: ok");
 }
