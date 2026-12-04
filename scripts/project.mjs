@@ -66,6 +66,26 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-landmark-astar') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-landmark-astar-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestLandmarkAStar', './graph'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-landmark-astar') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-landmark-astar-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestLandmarkAStar', '-bench=^BenchmarkContractionHierarchyComparison$', '-benchmem',
+      '-benchtime=200ms', '-count=3', './graph',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-test-treap') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-treap-go-cache-'));
   try {
@@ -158,7 +178,7 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
-} else if (operation === 'goose-bench-contraction-hierarchy' || operation === 'goose-bench-bidirectional-dijkstra') {
+} else if (operation === 'goose-bench-contraction-hierarchy' || operation === 'goose-bench-bidirectional-dijkstra' || operation === 'goose-bench-landmark-astar') {
   const compiler = await gooseCompiler();
   run(compiler, ['version']);
   run(compiler, ['toolchain']);
@@ -345,5 +365,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: see Makefile targets, including Go and Goose bidirectional-Dijkstra, contraction-hierarchy, and suffix-array checks and benchmarks');
+  throw new Error('Usage: see Makefile targets, including Go and Goose bidirectional-Dijkstra, landmark A*, contraction-hierarchy, and suffix-array checks and benchmarks');
 }

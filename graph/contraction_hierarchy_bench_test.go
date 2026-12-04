@@ -42,6 +42,15 @@ func BenchmarkContractionHierarchyComparison(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	landmarks, err := NewLandmarkIndex(vertexCount, edges, []int{
+		0,
+		contractionHierarchyBenchmarkSide - 1,
+		vertexCount - contractionHierarchyBenchmarkSide,
+		vertexCount - 1,
+	})
+	if err != nil {
+		b.Fatal(err)
+	}
 	queries := make([][2]int, 128)
 	for query := range queries {
 		source := query * 37 % vertexCount
@@ -56,6 +65,10 @@ func BenchmarkContractionHierarchyComparison(b *testing.B) {
 		got, ok = bidirectional.Distance(pair[0], pair[1])
 		if !ok || got != want {
 			b.Fatalf("query %d: bidirectional distance = %d, %t; want %d", query, got, ok, want)
+		}
+		got, ok = landmarks.Distance(pair[0], pair[1])
+		if !ok || got != want {
+			b.Fatalf("query %d: landmark A* distance = %d, %t; want %d", query, got, ok, want)
 		}
 	}
 
@@ -75,6 +88,13 @@ func BenchmarkContractionHierarchyComparison(b *testing.B) {
 			distance, ok := bidirectional.Distance(queries[query][0], queries[query][1])
 			if !ok {
 				panic("bidirectional search lost a reachable grid route")
+			}
+			return distance
+		}},
+		{name: "Landmark_A_star", run: func(query int) int64 {
+			distance, ok := landmarks.Distance(queries[query][0], queries[query][1])
+			if !ok {
+				panic("landmark A* lost a reachable grid route")
 			}
 			return distance
 		}},
