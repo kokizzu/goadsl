@@ -44,6 +44,10 @@ Go and Goose. It supports 1–20-bit universes with O(1) minimum/maximum and
 O(log log U) membership, insertion, deletion, predecessor, and successor; its
 dense cluster directories use O(U) worst-case space.
 
+The X-fast trie handles the full 64-bit key width: membership takes expected
+O(1), predecessor and successor expected O(log log U), and updates expected
+O(log U), using O(n log U) prefix-index space.
+
 Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
 non-empty or in-range preconditions; insertion and update operations return a

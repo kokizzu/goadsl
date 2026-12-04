@@ -58,5 +58,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | goose-test | goose-test-van-emde-boas');
+  throw new Error('Usage: make go-test | go-vet | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie');
 }
