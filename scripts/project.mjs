@@ -96,6 +96,13 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-max-flow') {
+  run('go', ['test', '-run=^(TestDinic|TestPushRelabel)', './graph']);
+} else if (operation === 'go-bench-max-flow') {
+  run('go', [
+    'test', '-run=^(TestDinic|TestPushRelabel)', '-bench=^BenchmarkMaxFlowComparison$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './graph',
+  ]);
 } else if (operation === 'go-bench-landmark-astar') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-landmark-astar-go-cache-'));
   try {
@@ -251,6 +258,21 @@ if (operation === 'go-test') {
   try {
     run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/graph/suurballe_bench.goose')]);
     run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-max-flow') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-max-flow-'));
+  try {
+    for (const sourceName of ['dinic_bench.goose', 'push_relabel_bench.goose']) {
+      const source = path.join(root, 'goose/graph', sourceName);
+      const executable = path.join(temporaryDirectory, path.basename(sourceName, '.goose'));
+      run(compiler, ['build', '-O2', '-o', executable, source]);
+      run(executable, []);
+    }
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }

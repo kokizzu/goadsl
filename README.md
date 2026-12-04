@@ -53,8 +53,8 @@ toolchain, not universal rankings. Measured tables currently cover sorting,
 selection, searching, suffix-array construction, hash maps, priority queues,
 integer predecessor sets, minimum spanning forests, ordered maps, static range
 quantiles, static range minimum queries, point-to-point shortest paths,
-K-shortest loopless routes, and two edge-disjoint routes. More categories will
-be added as their workloads are defined and verified.
+K-shortest loopless routes, two edge-disjoint routes, and maximum flow. More
+categories will be added as their workloads are defined and verified.
 
 ### Sorting
 
@@ -751,6 +751,48 @@ Here V and E are graph size. The min-cost-flow comparison sends A=2 units; its
 general API also supports signed costs when the residual graph has no negative
 cycle. Suurballe requires nonnegative input weights and returns an error if
 fewer than two edge-disjoint paths exist.
+
+### Maximum flow
+
+Dinic and highest-label push-relabel solve the same two deterministic layered
+directed networks. The dense case has 8 layers of 32 vertices (258 vertices,
+7,232 arcs); the sparse case has 64 layers of 8 vertices (514 vertices,
+4,048 arcs). Source and sink capacities use the same deterministic formulas in
+Go and Goose. Every inter-layer arc has capacity greater than the maximum
+possible source or sink cut, so the exact maximum flow is the smaller of those
+two boundary-capacity sums. Both solvers are checked against that value; Go
+also verifies the residual minimum-cut certificate. Fixture construction is
+outside the timed region, while residual graph construction is part of each
+solver call. Values are medians [minimum–maximum] from three 200 ms samples in
+ns/call. Go reports allocations; Goose is compiled ahead of time with
+`goose build -O2`.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. The two languages use equivalent implementations and inputs, but the
+compiler toolchains differ. These results describe only the two layered
+workloads and are not a general ranking.
+
+| Network | Method | Go median ns/call [min–max] | Go B/op | Go allocs/op | Goose median ns/call [min–max] |
+|---|---|---:|---:|---:|---:|
+| Dense layered 8×32 | Dinic | 304,713 [303,015–323,648] | 514,422 | 1,810 | 189,579 [184,349–196,659] |
+| Dense layered 8×32 | Highest-label push-relabel | 351,553 [326,362–400,716] | 524,435 | 1,813 | 440,903 [379,944–564,163] |
+| Sparse layered 64×8 | Dinic | 153,954 [147,959–169,709] | 291,314 | 2,574 | 38,188 [37,435–38,823] |
+| Sparse layered 64×8 | Highest-label push-relabel | 244,475 [241,788–254,096] | 310,834 | 2,577 | 78,843 [73,996–93,752] |
+
+| Method | Worst-case time | Auxiliary space |
+|---|---|---|
+| Dinic | O(V²E) | O(V+E) |
+| Highest-label push-relabel with gap heuristic | O(V²√E + VE); O(V²√E) for simple directed graphs | O(V+E) |
+
+Here V is the number of vertices and E is the number of directed input arcs.
+The highest-label bound combines O(V²√E) push/relabel work with O(VE) scans
+over adjacency lists when parallel arcs are accepted. The dense and sparse
+measurements use simple directed graphs. See [Even and Tarjan on Dinic's
+algorithm](https://doi.org/10.1137/0204043) and [Cheriyan and Maheshwari on the
+highest-label rule](https://doi.org/10.1137/0218072). Run the matched
+correctness checks and benchmarks with `make go-test-max-flow`,
+`make goose-test-max-flow`, `make go-bench-max-flow`, and
+`make goose-bench-max-flow`.
 
 ## Checks
 

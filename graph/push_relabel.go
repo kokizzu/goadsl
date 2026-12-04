@@ -19,7 +19,8 @@ type residualPushRelabelEdge struct {
 // antiparallel, zero-capacity, and self-loop edges are supported. If source
 // equals sink, the result is zero. Invalid input, a flow that does not fit in
 // int64, or an internal excess overflow is reported as an error. The function
-// does not modify edges.
+// does not modify edges. It runs in O(V²√E + VE) time and O(V+E) auxiliary
+// space; for simple directed graphs the time bound simplifies to O(V²√E).
 func PushRelabel(vertexCount int, edges []FlowEdge, source, sink int) (int64, error) {
 	if source < 0 || source >= vertexCount {
 		return 0, ErrInvalidSource

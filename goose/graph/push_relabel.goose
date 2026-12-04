@@ -24,8 +24,10 @@ fn push_relabel_min_cut(vertex_count: i64, edges: FlowEdge[:]) -> i64 {
 }
 
 // Computes a maximum flow using highest-label push-relabel and the gap
-// heuristic. Invalid input, excess overflow, or a flow outside int64 returns
-// false without changing max_flow.
+// heuristic. It runs in O(V^2*sqrt(E) + V*E) time and O(V+E) auxiliary space;
+// for simple directed graphs the time bound simplifies to O(V^2*sqrt(E)).
+// Invalid input, excess overflow, or a flow outside int64 returns false
+// without changing max_flow.
 fn push_relabel(vertex_count: i64, edges: FlowEdge[:], source: i64, sink: i64, max_flow: i64&) -> bool {
     if vertex_count < 0 || source < 0 || source >= vertex_count { return false; }
     if sink < 0 || sink >= vertex_count { return false; }
