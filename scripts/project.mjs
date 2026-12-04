@@ -369,6 +369,25 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-wavelet-matrix') {
+  run('go', ['test', '-run=^TestWaveletMatrix', './collections']);
+} else if (operation === 'go-bench-wavelet-matrix') {
+  run('go', [
+    'test', '-run=^TestWaveletMatrix', '-bench=^BenchmarkWaveletMatrixQueries$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './collections',
+  ]);
+} else if (operation === 'goose-bench-wavelet-matrix') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-wavelet-matrix-'));
+  const executable = path.join(temporaryDirectory, 'wavelet-matrix');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/collections/wavelet_matrix_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-mst') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-mst-go-cache-'));
   try {

@@ -52,8 +52,9 @@ local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
 selection, searching, suffix-array construction, hash maps, priority queues,
 integer predecessor sets, minimum spanning forests, ordered maps, and
-point-to-point shortest paths, K-shortest loopless routes, and two edge-disjoint routes. More
-categories will be added as their workloads are defined and verified.
+static range quantiles, point-to-point shortest paths, K-shortest loopless
+routes, and two edge-disjoint routes. More categories will be added as their
+workloads are defined and verified.
 
 ### Sorting
 
@@ -462,6 +463,38 @@ The van Emde Boas set supports 1–20-bit universes. X-fast and Y-fast support
 X-fast trie and stores each sample's interval in a randomized treap. The X-fast
 trie uses prefix hash tables and O(n log U) space; it supports full-width
 64-bit keys.
+
+### Static range quantiles
+
+The Go and Goose Wavelet Matrices index the same 32,768 deterministic `int64`
+values, generated from SplitMix64 and restricted to a 20-bit universe. The
+workload contains 512 fixed windows of 2,048 values each. It measures
+`KthSmallest`, `CountLess`, and `RangeCount` on a prebuilt index; construction
+and query generation are outside the timed region. Before timing, every
+quantile is checked against a sorted window and both count operations against
+direct scans. Each timed batch also checks its result checksum. Cells show the
+median `[minimum–maximum]` ns/query across three 200 ms samples. Goose is
+ahead-of-time compiled with `goose build -O2`.
+
+Environment: Go 1.26.4; Goose v2026.4 with GCC 13.3.0; Linux/amd64, AMD Ryzen 9
+5950X. Run the checks and measurements with `make go-test-wavelet-matrix`,
+`make goose-test-wavelet-matrix`, `make go-bench-wavelet-matrix`, and
+`make goose-bench-wavelet-matrix`.
+
+| Operation | Go median ns/query [min–max] | Goose median ns/query [min–max] |
+|---|---:|---:|
+| `KthSmallest` — O(log σ) | 136.6 [116.6–139.4] | 505 [494–524] |
+| `CountLess` — O(log σ) | 135.4 [134.0–147.2] | 600 [554–650] |
+| `RangeCount` — O(log σ) | 372.6 [358.7–377.9] | 1,036 [1,026–1,088] |
+
+The index takes O(n log n + n log σ) construction time. It stores O(n log σ)
+bitvector bits, O((n/64) log σ) rank-directory words, and O(n + σ) words for
+the retained sequence and alphabet. `Access` is O(1) because the original
+values are retained. `KthSmallest`, `CountLess`, and `RangeCount` each take
+O(log σ), where σ is the number of distinct indexed values; `RangeCount`
+performs two rank traversals. Go reports zero heap allocations for each timed
+512-query batch; the Goose compiler does not report comparable allocation
+counts.
 
 Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their

@@ -12,6 +12,7 @@
 
 go-format: go-format-yen-k-shortest
 go-format: go-format-suurballe
+go-format: go-format-wavelet-matrix
 
 go-format-yen-k-shortest:
 	node scripts/format-go.mjs graph/yen_k_shortest.go graph/yen_k_shortest_test.go graph/yen_k_shortest_bench_test.go
@@ -347,8 +348,24 @@ go-bench-ordered-sets:
 	node scripts/project.mjs go-bench-ordered-sets
 
 .PHONY: goose-bench-ordered-sets
+.PHONY: go-format-wavelet-matrix go-test-wavelet-matrix go-bench-wavelet-matrix goose-test-wavelet-matrix goose-bench-wavelet-matrix
 goose-bench-ordered-sets:
 	node scripts/project.mjs goose-bench-ordered-sets
+
+go-format-wavelet-matrix:
+	node scripts/format-go.mjs collections/wavelet_matrix_bench_test.go
+
+go-test-wavelet-matrix:
+	node scripts/project.mjs go-test-wavelet-matrix
+
+go-bench-wavelet-matrix:
+	node scripts/project.mjs go-bench-wavelet-matrix
+
+goose-test-wavelet-matrix:
+	node scripts/project.mjs goose-run goose/collections/wavelet_matrix.goose
+
+goose-bench-wavelet-matrix:
+	node scripts/project.mjs goose-bench-wavelet-matrix
 
 go-version:
 	node scripts/project.mjs go-version
