@@ -44,9 +44,9 @@ This table is updated as implementations and matching tests are completed.
 Comparisons are grouped by operation category so alternatives have the same
 input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
-toolchain, not universal rankings. The sorting comparison is currently the
-first measured category; further categories will be added as their workloads
-are defined and verified.
+toolchain, not universal rankings. Sorting and searching are the first measured
+categories; further categories will be added as their workloads are defined and
+verified.
 
 ### Sorting
 
@@ -92,6 +92,39 @@ Worst-case operation cost and auxiliary storage for the same sorting category:
 | Stable merge sort | O(n log n) | O(n) | Yes |
 | Stable in-place merge sort | O(n log² n) | O(1) | Yes |
 | Signed 64-bit LSD radix | O(p(n + 256)), p ≤ 8 | O(n + 256) | Yes |
+
+### Searching
+
+Median elapsed time for searches in a sorted array of 1,048,576 `int64` values.
+The uniform input uses distinct keys spaced by three; the duplicate-heavy input
+has groups of four equal keys, with distinct groups spaced by three. Each of the
+four columns uses 4,096 deterministic queries: either a value present in the
+array or a missing value in a gap. Query generation is outside the timed region;
+each benchmark cycles through the same query set and accumulates returned
+indexes. Values are medians of three 200 ms samples in ns/op. A preflight checks
+all query answers before timing.
+
+Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These are Go results;
+the matching Goose search implementations are not included in these timings.
+Run the comparison with `make go-bench-search`.
+
+| Algorithm | Uniform hits | Uniform misses | Duplicate-heavy hits | Duplicate-heavy misses |
+|---|---:|---:|---:|---:|
+| Go `slices.BinarySearch` baseline | 145.0 | 148.1 | 145.0 | 149.6 |
+| Binary search | 200.4 | 203.0 | 183.5 | 211.5 |
+| Lower bound plus equality check | 156.2 | 154.9 | 159.4 | 156.2 |
+| Jump search | 4,513 | 4,323 | 4,652 | 4,604 |
+| Interpolation search | 9.338 | 9.718 | 10.35 | 13.72 |
+
+Worst-case operation cost and auxiliary storage for the same searching category:
+
+| Algorithm | Search time | Extra space |
+|---|---:|---:|
+| Go `slices.BinarySearch` baseline | O(log n) | O(1) |
+| Binary search | O(log n) | O(1) |
+| Lower bound plus equality check | O(log n) | O(1) |
+| Jump search | O(√n) | O(1) |
+| Interpolation search | O(n) worst case; O(log log n) expected for uniform keys | O(1) |
 
 The integer predecessor set also includes a van Emde Boas implementation in
 Go and Goose. It supports 1–20-bit universes with O(1) minimum/maximum and
