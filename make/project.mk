@@ -13,6 +13,7 @@
 go-format: go-format-yen-k-shortest
 go-format: go-format-suurballe
 go-format: go-format-wavelet-matrix
+go-format: go-format-static-rmq
 
 go-format-yen-k-shortest:
 	node scripts/format-go.mjs graph/yen_k_shortest.go graph/yen_k_shortest_test.go graph/yen_k_shortest_bench_test.go
@@ -349,6 +350,7 @@ go-bench-ordered-sets:
 
 .PHONY: goose-bench-ordered-sets
 .PHONY: go-format-wavelet-matrix go-test-wavelet-matrix go-bench-wavelet-matrix goose-test-wavelet-matrix goose-bench-wavelet-matrix
+.PHONY: go-format-static-rmq go-test-static-rmq go-bench-static-rmq goose-test-static-rmq goose-bench-static-rmq
 goose-bench-ordered-sets:
 	node scripts/project.mjs goose-bench-ordered-sets
 
@@ -366,6 +368,23 @@ goose-test-wavelet-matrix:
 
 goose-bench-wavelet-matrix:
 	node scripts/project.mjs goose-bench-wavelet-matrix
+
+go-format-static-rmq:
+	node scripts/format-go.mjs collections/static_rmq_bench_test.go
+
+go-test-static-rmq:
+	node scripts/project.mjs go-test-static-rmq
+
+go-bench-static-rmq:
+	node scripts/project.mjs go-bench-static-rmq
+
+goose-test-static-rmq:
+	node scripts/project.mjs goose-run goose/collections/fischer_heun_rmq.goose
+	node scripts/project.mjs goose-run goose/collections/disjoint_sparse_table.goose
+	node scripts/project.mjs goose-run goose/collections/segment_tree.goose
+
+goose-bench-static-rmq:
+	node scripts/project.mjs goose-bench-static-rmq
 
 go-version:
 	node scripts/project.mjs go-version

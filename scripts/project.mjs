@@ -369,6 +369,32 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-static-rmq') {
+  run('go', ['test', '-run=^(TestDisjointSparseTable|TestFischerHeunRMQ|TestSegmentTree)', './collections']);
+} else if (operation === 'go-bench-static-rmq') {
+  run('go', [
+    'test', '-run=^(TestDisjointSparseTable|TestFischerHeunRMQ|TestSegmentTree)', '-bench=^BenchmarkStaticRMQComparison$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './collections',
+  ]);
+} else if (operation === 'goose-bench-static-rmq') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-static-rmq-'));
+  try {
+    for (const sourceName of [
+      'static_rmq_fischer_bench.goose',
+      'static_rmq_disjoint_bench.goose',
+      'static_rmq_segment_bench.goose',
+    ]) {
+      const source = path.join(root, 'goose/collections', sourceName);
+      const executable = path.join(temporaryDirectory, path.basename(sourceName, '.goose'));
+      run(compiler, ['build', '-O2', '-o', executable, source]);
+      run(executable, []);
+    }
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-test-wavelet-matrix') {
   run('go', ['test', '-run=^TestWaveletMatrix', './collections']);
 } else if (operation === 'go-bench-wavelet-matrix') {

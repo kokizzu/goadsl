@@ -51,10 +51,10 @@ input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
 selection, searching, suffix-array construction, hash maps, priority queues,
-integer predecessor sets, minimum spanning forests, ordered maps, and
-static range quantiles, point-to-point shortest paths, K-shortest loopless
-routes, and two edge-disjoint routes. More categories will be added as their
-workloads are defined and verified.
+integer predecessor sets, minimum spanning forests, ordered maps, static range
+quantiles, static range minimum queries, point-to-point shortest paths,
+K-shortest loopless routes, and two edge-disjoint routes. More categories will
+be added as their workloads are defined and verified.
 
 ### Sorting
 
@@ -495,6 +495,39 @@ O(log σ), where σ is the number of distinct indexed values; `RangeCount`
 performs two rank traversals. Go reports zero heap allocations for each timed
 512-query batch; the Goose compiler does not report comparable allocation
 counts.
+
+### Static range minimum queries
+
+Fischer–Heun, disjoint sparse table, and segment tree answer the same 2,048
+non-empty windows over 32,768 deterministic, distinct `int64` values. The
+values use the same SplitMix64 sequence in Go and Goose. Query spans range from
+1 to 2,048 elements. Each index is built before timing; every query is checked
+against a direct scan first, and every timed batch verifies its checksum.
+Cells show median `[minimum–maximum]` ns/query across three 200 ms samples.
+Fischer–Heun returns the minimum index, so its timed query includes reading the
+indexed value. Goose is ahead-of-time compiled with `goose build -O2`.
+
+Environment: Go 1.26.4; Goose v2026.4 with GCC 13.3.0; Linux/amd64, AMD Ryzen 9
+5950X. Run the checks and measurements with `make go-test-static-rmq`,
+`make goose-test-static-rmq`, `make go-bench-static-rmq`, and
+`make goose-bench-static-rmq`.
+
+| Structure | Query complexity | Go median ns/query [min–max] | Goose median ns/query [min–max] |
+|---|---:|---:|---:|
+| Fischer–Heun | O(1) | 26.26 [25.81–26.84] | 51 [37–55] |
+| Disjoint sparse table | O(1) | 6.843 [6.631–7.204] | 17 [14–18] |
+| Segment tree | O(log n) | 91.57 [83.42–92.91] | 54 [53–56] |
+
+Build, update, and storage bounds for these range-minimum structures:
+
+| Structure | Build / preprocessing | Range minimum | Point update | Space |
+|---|---:|---:|---:|---:|
+| Fischer–Heun | O(n) | O(1) | — | O(n) |
+| Disjoint sparse table | O(n log n) | O(1) | — | O(n log n) |
+| Segment tree | O(n) | O(log n) | O(log n) | O(n) |
+
+Go reports zero heap allocations per timed 2,048-query batch. The Goose
+compiler does not report comparable allocation counts.
 
 Go collection operations report empty or out-of-range results with booleans.
 Goose collection `pop`, `remove`, and indexed `at` operations assert their
