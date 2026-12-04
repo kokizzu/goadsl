@@ -104,10 +104,10 @@ if (operation === 'go-test') {
     '-benchtime=200ms', '-count=3', './graph',
   ]);
 } else if (operation === 'go-test-scc') {
-  run('go', ['test', '-run=^(TestStronglyConnectedComponents|TestKosarajuStronglyConnectedComponents)', './graph']);
+  run('go', ['test', '-run=^(TestStronglyConnectedComponents|TestKosarajuStronglyConnectedComponents|TestGabowStronglyConnectedComponents)', './graph']);
 } else if (operation === 'go-bench-scc') {
   run('go', [
-    'test', '-run=^(TestStronglyConnectedComponents|TestKosarajuStronglyConnectedComponents)', '-bench=^BenchmarkSCCComparison$', '-benchmem',
+    'test', '-run=^(TestStronglyConnectedComponents|TestKosarajuStronglyConnectedComponents|TestGabowStronglyConnectedComponents)', '-bench=^BenchmarkSCCComparison$', '-benchmem',
     '-benchtime=200ms', '-count=3', './graph',
   ]);
 } else if (operation === 'go-bench-landmark-astar') {

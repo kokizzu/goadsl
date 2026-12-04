@@ -21,7 +21,7 @@ goose-bench-max-flow:
 	node scripts/project.mjs goose-bench-max-flow
 
 go-format-scc:
-	node scripts/format-go.mjs graph/kosaraju.go graph/kosaraju_test.go graph/scc_bench_test.go
+	node scripts/format-go.mjs graph/kosaraju.go graph/kosaraju_test.go graph/gabow.go graph/gabow_test.go graph/scc_bench_test.go
 
 go-test-scc:
 	node scripts/project.mjs go-test-scc
@@ -31,6 +31,7 @@ go-bench-scc:
 
 goose-test-scc:
 	node scripts/project.mjs goose-run goose/graph/kosaraju_scc.goose
+	node scripts/project.mjs goose-run goose/graph/gabow_scc.goose
 
 goose-bench-scc:
 	node scripts/project.mjs goose-bench-scc

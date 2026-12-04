@@ -62,6 +62,10 @@ func BenchmarkSCCComparison(b *testing.B) {
 		if err != nil || !validSCCPartition(kosarajuIDs, kosarajuComponents, workload.expectedIDs) || len(kosarajuComponents) != workload.expectedCount {
 			b.Fatalf("%s Kosaraju partition invalid: components=%d, err=%v", workload.name, len(kosarajuComponents), err)
 		}
+		gabowIDs, gabowComponents, err := GabowStronglyConnectedComponents(workload.adjacency)
+		if err != nil || !validSCCPartition(gabowIDs, gabowComponents, workload.expectedIDs) || len(gabowComponents) != workload.expectedCount {
+			b.Fatalf("%s Gabow partition invalid: components=%d, err=%v", workload.name, len(gabowComponents), err)
+		}
 
 		b.Run(workload.name+"/Tarjan", func(b *testing.B) {
 			b.ReportAllocs()
@@ -90,6 +94,21 @@ func BenchmarkSCCComparison(b *testing.B) {
 			b.StopTimer()
 			if err != nil || !validSCCPartition(ids, components, workload.expectedIDs) {
 				b.Fatalf("Kosaraju result invalid: components=%d, err=%v", len(components), err)
+			}
+			sccBenchmarkChecksum = len(components)
+		})
+		b.Run(workload.name+"/Gabow", func(b *testing.B) {
+			b.ReportAllocs()
+			b.ResetTimer()
+			var ids []int
+			var components [][]int
+			var err error
+			for iteration := 0; iteration < b.N; iteration++ {
+				ids, components, err = GabowStronglyConnectedComponents(workload.adjacency)
+			}
+			b.StopTimer()
+			if err != nil || !validSCCPartition(ids, components, workload.expectedIDs) {
+				b.Fatalf("Gabow result invalid: components=%d, err=%v", len(components), err)
 			}
 			sccBenchmarkChecksum = len(components)
 		})
