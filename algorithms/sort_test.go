@@ -449,7 +449,7 @@ func TestInPlaceMergeThresholdPartialRangeAndZeroAllocations(t *testing.T) {
 	type item struct{ key, position int }
 	data := []item{{-1, 0}, {1, 1}, {3, 2}, {5, 3}, {2, 4}, {3, 5}, {4, 6}, {99, 7}}
 	want := []item{{-1, 0}, {1, 1}, {2, 4}, {3, 2}, {3, 5}, {4, 6}, {5, 3}, {99, 7}}
-	for _, threshold := range []int{0, 8, 32, 512} {
+	for _, threshold := range []int{0, 8, 32, 64, 512} {
 		got := slices.Clone(data)
 		inPlaceMerge(got, 1, 4, 7, threshold, func(a, b item) bool { return a.key < b.key })
 		if !slices.Equal(got, want) {
@@ -459,7 +459,7 @@ func TestInPlaceMergeThresholdPartialRangeAndZeroAllocations(t *testing.T) {
 
 	input := []int{8, 1, 4, 4, 2, 7, 0, 3, 5, 6}
 	work := make([]int, len(input))
-	for _, threshold := range []int{0, 8, 32, 512} {
+	for _, threshold := range []int{0, 8, 32, 64, 512} {
 		allocations := testing.AllocsPerRun(100, func() {
 			copy(work, input)
 			inPlaceMergeSortWithThreshold(work, intLess, threshold)

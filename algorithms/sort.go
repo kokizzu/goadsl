@@ -244,7 +244,7 @@ func StableMergeSort[T any](data []T, less Less[T]) {
 	}
 }
 
-const inPlaceMergeSortThreshold = 32
+const inPlaceMergeSortThreshold = 64
 
 // InPlaceMergeSort is a stable, allocation-free merge sort. Small merges use
 // overlapping copies; larger merges use recursive rotations. It makes O(n log n)
