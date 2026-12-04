@@ -160,6 +160,29 @@ func TestFibonacciHeapCascadingCutsAndHandleReuse(t *testing.T) {
 	}
 }
 
+func TestFibonacciHeapReusesConsolidationScratch(t *testing.T) {
+	heap := NewFibonacciHeap(func(left, right int) bool { return left < right })
+	for value := 0; value < 512; value++ {
+		heap.Push(value)
+	}
+	if value, ok := heap.Pop(); !ok || value != 0 {
+		t.Fatalf("first Pop() = %d, %v; want 0", value, ok)
+	}
+	if len(heap.degrees) == 0 {
+		t.Fatal("first consolidation did not initialize its degree table")
+	}
+	scratch := &heap.degrees[0]
+	capacity := cap(heap.degrees)
+	for expected := 1; expected < 65; expected++ {
+		if value, ok := heap.Pop(); !ok || value != expected {
+			t.Fatalf("Pop() = %d, %v; want %d", value, ok, expected)
+		}
+		if &heap.degrees[0] != scratch || cap(heap.degrees) != capacity {
+			t.Fatal("Fibonacci heap reallocated its consolidation degree table")
+		}
+	}
+}
+
 func TestFibonacciHeapDeleteArbitraryItem(t *testing.T) {
 	heap := NewFibonacciHeap(fibonacciTestLess)
 	handles := make([]FibonacciHeapHandle, 64)

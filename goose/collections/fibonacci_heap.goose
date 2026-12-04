@@ -20,6 +20,7 @@ root struct FibonacciHeap<T> {
     length: i64 = 0,
     nodes: FibonacciHeapNode<T>[>..] = [],
     free_nodes: i64[>..] = [],
+    degrees: i64[>..] = [],
 }
 
 fn fibonacci_heap_init<T>(heap: FibonacciHeap<T>&) {
@@ -27,6 +28,7 @@ fn fibonacci_heap_init<T>(heap: FibonacciHeap<T>&) {
     heap.length = 0;
     heap.nodes = [];
     heap.free_nodes = [];
+    heap.degrees = [];
 }
 
 fn fibonacci_heap_len<T>(heap: FibonacciHeap<T>&) -> i64 { return heap.length; }
@@ -147,8 +149,8 @@ fn fibonacci_heap_consolidate<T, F: fn(T, T) -> bool>(heap: FibonacciHeap<T>&) {
         span *= 2;
         levels += 1;
     }
-    var degrees: i64[>..] = [];
-    degrees.resize(levels * 2 + 2, -1);
+    heap.degrees.resize(levels * 2 + 2, -1);
+    for index in heap.degrees.len { heap.degrees[index] = -1; }
     var root = heap.heap_root;
     heap.heap_root = -1;
     while root >= 0 {
@@ -157,20 +159,20 @@ fn fibonacci_heap_consolidate<T, F: fn(T, T) -> bool>(heap: FibonacciHeap<T>&) {
         fibonacci_heap_remove_from_list(heap, root);
         var current = root;
         var degree = heap.nodes[current].degree;
-        while degrees[degree] >= 0 {
-            var other = degrees[degree];
+        while heap.degrees[degree] >= 0 {
+            var other = heap.degrees[degree];
             if F(heap.nodes[other].value, heap.nodes[current].value) { swap(current, other); }
             fibonacci_heap_link(heap, other, current);
-            degrees[degree] = -1;
+            heap.degrees[degree] = -1;
             degree = heap.nodes[current].degree;
         }
-        degrees[degree] = current;
+        heap.degrees[degree] = current;
         if last_root { break; }
         root = next_root;
     }
 
-    for index in degrees.len {
-        let node = degrees[index];
+    for index in heap.degrees.len {
+        let node = heap.degrees[index];
         if node >= 0 {
             heap.nodes[node].left = node;
             heap.nodes[node].right = node;

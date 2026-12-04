@@ -34,6 +34,7 @@ type FibonacciHeap[T any] struct {
 	less    algorithms.Less[T]
 	nodes   []fibonacciHeapNode[T]
 	free    []int
+	degrees []int
 }
 
 // NewFibonacciHeap creates an empty Fibonacci heap ordered by less.
@@ -282,7 +283,13 @@ func (heap *FibonacciHeap[T]) link(child, parent int) {
 }
 
 func (heap *FibonacciHeap[T]) consolidate() {
-	degrees := make([]int, 2*bits.Len(uint(heap.size))+2)
+	degreeCount := 2*bits.Len(uint(heap.size)) + 2
+	if cap(heap.degrees) < degreeCount {
+		heap.degrees = make([]int, degreeCount)
+	} else {
+		heap.degrees = heap.degrees[:degreeCount]
+	}
+	degrees := heap.degrees
 	for i := range degrees {
 		degrees[i] = -1
 	}

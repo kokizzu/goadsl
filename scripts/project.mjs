@@ -138,6 +138,28 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-bench-priority-queues') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-priority-queue-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^Test(PriorityQueueImplementationsAgree|PairingHeap|FibonacciHeap)', '-bench=^BenchmarkPriorityQueueComparison$', '-benchmem',
+      '-benchtime=200ms', '-count=3', './collections',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-priority-queues') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-priority-queue-goose-'));
+  const executable = path.join(temporaryDirectory, 'priority-queues');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/collections/priority_queue_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-version') {
   run('go', ['version']);
 } else if (operation === 'goose-test') {
@@ -154,5 +176,5 @@ if (operation === 'go-test') {
   const compiler = await gooseCompiler();
   run(compiler, ['run', absolute]);
 } else {
-  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-bench-mst | goose-bench-mst | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
+  throw new Error('Usage: make go-test | go-vet | go-bench-sort | go-bench-search | go-bench-hashmaps | go-bench-ordered-sets | goose-bench-ordered-sets | go-bench-mst | goose-bench-mst | go-bench-priority-queues | goose-bench-priority-queues | go-version | goose-test | goose-test-van-emde-boas | goose-test-x-fast-trie | goose-test-y-fast-trie');
 }

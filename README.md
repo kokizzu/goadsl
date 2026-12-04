@@ -46,8 +46,9 @@ Comparisons are grouped by operation category so alternatives have the same
 input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
-searching, hash maps, and integer predecessor sets. More categories will be
-added as their workloads are defined and verified.
+searching, hash maps, priority queues, integer predecessor sets, and minimum
+spanning forests. More categories will be added as their workloads are defined
+and verified.
 
 ### Sorting
 
@@ -261,6 +262,43 @@ Cuckoo map's exact overflow stash can therefore make its lookup linear.
 | Robin Hood | O(1) expected; O(n) worst | O(1) amortized; O(n) worst during growth | O(1) expected; O(n) worst | O(n) |
 | Cuckoo | O(1) expected; O(n) worst | O(1) expected amortized; O(n) worst | O(1) expected; O(n) worst | O(n) |
 | Swiss-inspired | O(1) expected; O(n) worst | O(1) amortized; O(n) worst during growth | O(1) expected; O(n) worst | O(n) |
+
+### Priority queues
+
+Each measurement inserts and then removes all 16,384 deterministic nonnegative
+63-bit priorities. Go and Goose use the same SplitMix64 input. The timer covers
+heap initialization, insertion, and draining; input generation, output storage,
+and exact comparison with the sorted reference are outside the timed region.
+Each cell is the median `[minimum–maximum]` across three 200 ms samples, in
+nanoseconds per full insert-and-drain batch. Go also reports allocated bytes
+and allocations per batch; Goose does not currently provide comparable
+allocation counts. Goose is ahead-of-time compiled with `goose build -O2`.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Run with `make go-bench-priority-queues` and
+`make goose-bench-priority-queues`.
+
+| Heap | Go median ns/batch [min–max] | Go bytes/op (allocs/op) | Goose median ns/batch [min–max] |
+|---|---:|---:|---:|
+| Binary heap | 3,152,219 [3,055,439–3,193,578] | 488,699 (20) | 1,366,477 [1,280,712–1,559,196] |
+| Min-max heap | 6,190,370 [5,814,370–6,939,252] | 488,703 (20) | 2,079,472 [2,039,254–2,332,573] |
+| Pairing heap | 8,994,077 [8,977,152–9,042,280] | 5,244,973 (58) | 3,893,466 [3,372,789–4,268,456] |
+| Fibonacci heap | 14,945,791 [14,193,863–15,316,036] | 5,060,148 (43) | 7,789,379 [7,725,158–7,813,580] |
+
+Operation bounds for the implemented heaps. Push bounds include amortized
+dynamic-array growth where applicable; pairing-heap and Fibonacci-heap bounds
+are amortized. Pairing-heap decrease-key uses the proven upper bound for the
+standard two-pass variant; its tight bound remains open.
+
+| Heap | Build | Push | Peek min / max | Pop min / max | Decrease key | Delete by handle | Space |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Binary heap | — | O(log n) amortized | O(1) / — | O(log n) / — | — | — | O(n) |
+| Min-max heap | O(n) | O(log n) amortized | O(1) / O(1) | O(log n) / O(log n) | — | — | O(n) |
+| Pairing heap | — | O(1) amortized | O(1) / — | O(log n) amortized / — | O(2^√(log log n)) amortized | — | O(n) |
+| Fibonacci heap | — | O(1) amortized | O(1) / — | O(log n) amortized / — | O(1) amortized | O(log n) amortized | O(n) |
+
+An em dash means the API does not provide that operation. Pairing-heap bounds
+follow [Pettie's analysis of the standard two-pass heap](https://drops.dagstuhl.de/entities/document/10.4230/DagSemProc.06091.5); Fibonacci-heap bounds follow [Fredman and Tarjan](https://doi.org/10.1145/28869.28874).
 
 ### Integer predecessor sets
 
