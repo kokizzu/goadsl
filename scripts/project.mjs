@@ -76,11 +76,31 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-yen-k-shortest') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-yen-k-shortest-go-cache-'));
+  try {
+    run('go', ['test', '-run=^TestYenKShortestPaths', './graph'], root, {
+      ...process.env,
+      GOCACHE: path.join(temporaryDirectory, 'cache'),
+    });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-landmark-astar') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-landmark-astar-go-cache-'));
   try {
     run('go', [
       'test', '-run=^TestLandmarkAStar', '-bench=^BenchmarkContractionHierarchyComparison$', '-benchmem',
+      '-benchtime=200ms', '-count=3', './graph',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-yen-k-shortest') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-yen-k-shortest-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestYenKShortestPaths', '-bench=^BenchmarkYenKShortestPaths$', '-benchmem',
       '-benchtime=200ms', '-count=3', './graph',
     ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
   } finally {
@@ -186,6 +206,18 @@ if (operation === 'go-test') {
   const executable = path.join(temporaryDirectory, 'contraction-hierarchy');
   try {
     run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/graph/contraction_hierarchy_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-yen-k-shortest') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-yen-k-shortest-'));
+  const executable = path.join(temporaryDirectory, 'yen-k-shortest');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/graph/yen_k_shortest_bench.goose')]);
     run(executable, []);
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });

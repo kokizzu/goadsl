@@ -7,6 +7,24 @@
 .PHONY: go-format-contraction-hierarchy go-test-contraction-hierarchy go-bench-contraction-hierarchy goose-test-contraction-hierarchy goose-bench-contraction-hierarchy
 .PHONY: go-format-bidirectional-dijkstra go-test-bidirectional-dijkstra go-bench-bidirectional-dijkstra goose-test-bidirectional-dijkstra goose-bench-bidirectional-dijkstra
 .PHONY: go-format-landmark-astar go-test-landmark-astar go-bench-landmark-astar goose-test-landmark-astar goose-bench-landmark-astar
+.PHONY: go-format-yen-k-shortest go-test-yen-k-shortest go-bench-yen-k-shortest goose-test-yen-k-shortest goose-bench-yen-k-shortest
+
+go-format: go-format-yen-k-shortest
+
+go-format-yen-k-shortest:
+	node scripts/format-go.mjs graph/yen_k_shortest.go graph/yen_k_shortest_test.go graph/yen_k_shortest_bench_test.go
+
+go-test-yen-k-shortest:
+	node scripts/project.mjs go-test-yen-k-shortest
+
+go-bench-yen-k-shortest:
+	node scripts/project.mjs go-bench-yen-k-shortest
+
+goose-test-yen-k-shortest:
+	node scripts/project.mjs goose-run goose/graph/yen_k_shortest.goose
+
+goose-bench-yen-k-shortest:
+	node scripts/project.mjs goose-bench-yen-k-shortest
 
 go-format-landmark-astar:
 	node scripts/format-go.mjs graph/landmark_astar.go graph/landmark_astar_test.go graph/contraction_hierarchy_bench_test.go
