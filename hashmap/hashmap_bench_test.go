@@ -1,7 +1,6 @@
 package hashmap
 
 import (
-	"math/rand"
 	"testing"
 )
 
@@ -76,9 +75,14 @@ func BenchmarkHashMapComparison(b *testing.B) {
 	}
 	hits := make([]uint64, hashMapComparisonQueryCount)
 	misses := make([]uint64, hashMapComparisonQueryCount)
-	rng := rand.New(rand.NewSource(0x484153484d4150))
+	state := uint64(0x484153484d4150)
 	for index := range hits {
-		key := keys[rng.Intn(len(keys))]
+		state += 0x9e3779b97f4a7c15
+		mixed := state
+		mixed = (mixed ^ (mixed >> 30)) * 0xbf58476d1ce4e5b9
+		mixed = (mixed ^ (mixed >> 27)) * 0x94d049bb133111eb
+		mixed ^= mixed >> 31
+		key := keys[int(mixed%uint64(len(keys)))]
 		hits[index] = key
 		misses[index] = key + uint64(hashMapComparisonSize*3+1)
 	}

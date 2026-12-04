@@ -87,6 +87,18 @@ if (operation === 'go-test') {
     'test', '-run=^$', '-bench=^BenchmarkHashMapComparison$', '-benchmem',
     '-benchtime=200ms', '-count=3', './hashmap',
   ]);
+} else if (operation === 'goose-bench-hashmaps') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-hashmaps-'));
+  const executable = path.join(temporaryDirectory, 'hashmaps');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/hashmap/hashmap_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-ordered-sets') {
   run('go', [
     'test', '-run=^TestOrderedSetImplementationsAgree$', '-bench=^BenchmarkOrderedSet', '-benchmem',

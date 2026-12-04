@@ -216,25 +216,39 @@ Worst-case operation cost and auxiliary storage for the same searching category:
 
 ### Hash maps
 
-Build measurements insert 65,536 deterministic `uint64` keys spaced by three
-into a fresh map. Lookup measurements use the same populated map and 4,096
-deterministic queries, either existing keys or absent keys above the input
-range. Custom maps use the same SplitMix64-derived hash; Cuckoo hashing uses a
-second differently seeded hash. The built-in Go map supplies its own hash.
-Build time is median ns per map, allocated memory is MiB per map, and lookup
-time is median ns per operation. Each timing is the median of three 200 ms
-samples; all lookup answers are checked before timing.
+Build measurements insert 65,536 deterministic `uint64`/`u64` keys spaced by
+three plus one into a fresh map. Values are the key XOR `0x9e3779b97f4a7c15`.
+The three custom maps use the same SplitMix64 hash; Cuckoo uses a second hash
+with the same salt as Go. Lookups use the populated map and 4,096 queries from
+the same deterministic stream in both languages. Each hit query is present;
+each miss is above the key range. Cells show the median `[minimum–maximum]` of
+three 200 ms samples. All hit and miss queries are validated before timing, and
+each hit must return the expected value. Goose is ahead-of-time compiled with
+`goose build -O2`.
 
-Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These are Go results;
-the matching Goose map implementations are not included in these timings.
-Run the comparison with `make go-bench-hashmaps`.
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. The built-in Go map is the Go-only baseline. Go allocation measurements
+use `testing.B.ReportAllocs`; the current Goose runner does not report
+comparable allocation counts. Run with `make go-bench-hashmaps` and
+`make goose-bench-hashmaps`.
 
-| Map | Build (ns/map) | Allocated (MiB/map) | Get hit (ns/op) | Get miss (ns/op) |
+Build:
+
+| Map | Go median ns/map [min–max] | Goose median ns/map [min–max] | Go allocated MiB/map |
+|---|---:|---:|---:|
+| Go built-in map | 6,930,495 [6,597,607–7,025,599] | — | 4.51 |
+| Robin Hood | 9,167,704 [8,925,920–9,238,911] | 4,831,082 [4,710,163–4,935,032] | 10.00 |
+| Cuckoo | 18,274,560 [17,763,307–18,987,184] | 9,924,070 [9,691,751–12,733,962] | 24.01 |
+| Swiss-inspired | 5,410,183 [5,337,024–5,759,919] | 10,180,755 [9,856,133–10,927,815] | 6.25 |
+
+Lookup:
+
+| Map | Go hit ns/op [min–max] | Goose hit ns/op [min–max] | Go miss ns/op [min–max] | Goose miss ns/op [min–max] |
 |---|---:|---:|---:|---:|
-| Go built-in map | 7,486,169 | 4.51 | 17.65 | 13.43 |
-| Robin Hood | 8,801,880 | 10.00 | 14.05 | 11.12 |
-| Cuckoo | 23,317,331 | 24.01 | 14.22 | 12.87 |
-| Swiss-inspired | 5,369,674 | 6.25 | 19.67 | 11.08 |
+| Go built-in map | 17.79 [17.24–18.58] | — | 12.95 [11.26–13.70] | — |
+| Robin Hood | 13.45 [12.79–14.09] | 10 [10–11] | 11.80 [11.59–11.89] | 7 [7–7] |
+| Cuckoo | 14.85 [14.55–15.04] | 11 [11–11] | 12.31 [12.13–12.35] | 13 [12–13] |
+| Swiss-inspired | 18.49 [17.98–19.49] | 43 [41–45] | 10.57 [9.917–10.63] | 38 [37–38] |
 
 Expected operation costs assume well-distributed hashes and the maps' normal
 load factors. All have linear worst cases under pathological collisions; the
