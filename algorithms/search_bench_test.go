@@ -1,7 +1,6 @@
 package algorithms
 
 import (
-	"math/rand"
 	"slices"
 	"testing"
 )
@@ -104,9 +103,14 @@ func newSearchComparisonWorkload(name string, duplicates bool) searchComparisonW
 	}
 	hits := make([]int64, searchComparisonQueryCount)
 	misses := make([]int64, searchComparisonQueryCount)
-	rng := rand.New(rand.NewSource(0x534541524348))
+	state := uint64(0x534541524348)
 	for index := range hits {
-		value := data[rng.Intn(len(data))]
+		state += 0x9e3779b97f4a7c15
+		mixed := state
+		mixed = (mixed ^ (mixed >> 30)) * 0xbf58476d1ce4e5b9
+		mixed = (mixed ^ (mixed >> 27)) * 0x94d049bb133111eb
+		mixed ^= mixed >> 31
+		value := data[int(mixed%uint64(len(data)))]
 		hits[index] = value
 		misses[index] = value + 1
 	}

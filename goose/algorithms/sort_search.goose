@@ -521,8 +521,14 @@ fn lower_bound<T, F: fn(T, T) -> bool>(data: T[:], value: T) -> i64 {
 }
 
 fn binary_search<T, F: fn(T, T) -> bool>(data: T[:], value: T) -> i64 {
-    let at = lower_bound(data, value, F);
-    if at < data.len && !F(value, data[at]) { return at; }
+    var lo = 0;
+    var hi = data.len;
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        if F(data[mid], value) { lo = mid + 1; }
+        else if F(value, data[mid]) { hi = mid; }
+        else { return mid; }
+    }
     return -1;
 }
 
@@ -859,7 +865,8 @@ fn main() {
     let unsigned_expected: u64[6] = [0, 1, 7, 7, 9223372036854775808, 18446744073709551615];
     assert(radix_unsigned == unsigned_expected);
     var sorted: i64[>..] = [-10, -4, 0, 3, 3, 3, 9, 20];
-    assert(binary_search(sorted, 3, less_i64) == 3);
+    let binary_at = binary_search(sorted, 3, less_i64);
+    assert(binary_at >= 0 && sorted[binary_at] == 3);
     assert(jump_search(sorted, 9, less_i64) == 6);
     assert(jump_search(sorted, 12, less_i64) == -1);
     assert(interpolation_search(sorted, -10) == 0);

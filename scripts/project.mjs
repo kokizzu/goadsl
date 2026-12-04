@@ -70,6 +70,18 @@ if (operation === 'go-test') {
     'test', '-run=^$', '-bench=^BenchmarkSearchComparison$', '-benchmem',
     '-benchtime=200ms', '-count=3', './algorithms',
   ]);
+} else if (operation === 'goose-bench-search') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-search-'));
+  const executable = path.join(temporaryDirectory, 'search');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/algorithms/search_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-hashmaps') {
   run('go', [
     'test', '-run=^$', '-bench=^BenchmarkHashMapComparison$', '-benchmem',

@@ -152,24 +152,57 @@ Worst-case operation cost and auxiliary storage for the same sorting category:
 
 Median elapsed time for searches in a sorted array of 1,048,576 `int64` values.
 The uniform input uses distinct keys spaced by three; the duplicate-heavy input
-has groups of four equal keys, with distinct groups spaced by three. Each of the
-four columns uses 4,096 deterministic queries: either a value present in the
-array or a missing value in a gap. Query generation is outside the timed region;
-each benchmark cycles through the same query set and accumulates returned
-indexes. Values are medians of three 200 ms samples in ns/op. A preflight checks
-all query answers before timing.
+has groups of four equal keys, with distinct groups spaced by three. Each hit
+and miss set has 4,096 queries selected from the same SplitMix64 sequence in Go
+and Goose. Misses are one greater than a present key. Each cell is the median
+`[minimum–maximum]` of three 200 ms samples in ns/search. All answers are checked
+before timing: hits must point to an equal key and misses must return -1.
+Goose is ahead-of-time compiled with `goose build -O2`.
 
-Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These are Go results;
-the matching Goose search implementations are not included in these timings.
-Run the comparison with `make go-bench-search`.
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. `slices.BinarySearch` is the Go-only standard-library baseline; the other
+rows compare matching Go and Goose implementations. Run with
+`make go-bench-search` and `make goose-bench-search`.
 
-| Algorithm | Uniform hits | Uniform misses | Duplicate-heavy hits | Duplicate-heavy misses |
-|---|---:|---:|---:|---:|
-| Go `slices.BinarySearch` baseline | 145.0 | 148.1 | 145.0 | 149.6 |
-| Binary search | 200.4 | 203.0 | 183.5 | 211.5 |
-| Lower bound plus equality check | 156.2 | 154.9 | 159.4 | 156.2 |
-| Jump search | 4,513 | 4,323 | 4,652 | 4,604 |
-| Interpolation search | 9.338 | 9.718 | 10.35 | 13.72 |
+Uniform hits:
+
+| Algorithm | Go median ns/search [min–max] | Goose median ns/search [min–max] |
+|---|---:|---:|
+| Go `slices.BinarySearch` baseline | 124.3 [122.4–127.4] | — |
+| Binary search | 164.1 [162.5–166.6] | 130 [129–134] |
+| Lower bound plus equality check | 130.1 [129.2–131.9] | 127 [126–128] |
+| Jump search | 3,680 [3,540–3,689] | 3,215 [3,142–3,307] |
+| Interpolation search | 7.037 [6.885–7.264] | 6 [6–6] |
+
+Uniform misses:
+
+| Algorithm | Go median ns/search [min–max] | Goose median ns/search [min–max] |
+|---|---:|---:|
+| Go `slices.BinarySearch` baseline | 127.3 [125.7–135.6] | — |
+| Binary search | 164.6 [164.0–169.0] | 133 [118–135] |
+| Lower bound plus equality check | 131.2 [129.2–133.8] | 132 [128–132] |
+| Jump search | 3,663 [3,647–3,701] | 3,105 [3,105–3,124] |
+| Interpolation search | 7.397 [7.333–7.711] | 6 [6–6] |
+
+Duplicate-heavy hits:
+
+| Algorithm | Go median ns/search [min–max] | Goose median ns/search [min–max] |
+|---|---:|---:|
+| Go `slices.BinarySearch` baseline | 120.1 [118.5–124.4] | — |
+| Binary search | 150.0 [147.8–161.5] | 121 [110–131] |
+| Lower bound plus equality check | 129.2 [128.2–133.9] | 126 [116–135] |
+| Jump search | 3,613 [3,606–3,855] | 3,732 [3,422–3,765] |
+| Interpolation search | 8.447 [8.207–8.502] | 5 [5–6] |
+
+Duplicate-heavy misses:
+
+| Algorithm | Go median ns/search [min–max] | Goose median ns/search [min–max] |
+|---|---:|---:|
+| Go `slices.BinarySearch` baseline | 120.2 [116.4–126.7] | — |
+| Binary search | 160.7 [159.0–172.1] | 131 [130–132] |
+| Lower bound plus equality check | 128.1 [126.8–130.0] | 113 [112–113] |
+| Jump search | 3,580 [3,575–3,607] | 3,128 [3,117–3,185] |
+| Interpolation search | 12.41 [11.47–13.80] | 10 [10–12] |
 
 Worst-case operation cost and auxiliary storage for the same searching category:
 
