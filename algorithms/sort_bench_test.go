@@ -1,7 +1,6 @@
 package algorithms
 
 import (
-	"math/rand"
 	"slices"
 	"sort"
 	"testing"
@@ -42,8 +41,10 @@ func BenchmarkSortComparison(b *testing.B) {
 				b.Run(algorithm.name, func(b *testing.B) {
 					check := slices.Clone(input)
 					algorithm.sort(check)
-					if !slices.IsSorted(check) {
-						b.Fatalf("%s did not sort the %s input", algorithm.name, pattern)
+					expected := slices.Clone(input)
+					slices.Sort(expected)
+					if !slices.Equal(check, expected) {
+						b.Fatalf("%s produced an incorrect result for %s input", algorithm.name, pattern)
 					}
 					data := make([]int64, len(input))
 					b.ReportAllocs()
@@ -55,6 +56,9 @@ func BenchmarkSortComparison(b *testing.B) {
 						b.StartTimer()
 						algorithm.sort(data)
 					}
+					if !slices.Equal(data, expected) {
+						b.Fatalf("%s produced an incorrect timed result for %s input", algorithm.name, pattern)
+					}
 					sortComparisonSink = data[len(data)/2]
 				})
 			}
@@ -63,13 +67,18 @@ func BenchmarkSortComparison(b *testing.B) {
 }
 
 func sortComparisonInput(pattern string, length int) []int64 {
-	rng := rand.New(rand.NewSource(0x534f5254))
+	state := uint64(20261204)
 	data := make([]int64, length)
 	for index := range data {
+		state += 0x9e3779b97f4a7c15
+		mixed := state
+		mixed = (mixed ^ (mixed >> 30)) * 0xbf58476d1ce4e5b9
+		mixed = (mixed ^ (mixed >> 27)) * 0x94d049bb133111eb
+		mixed ^= mixed >> 31
 		if pattern == "duplicates" {
-			data[index] = int64(rng.Intn(32) - 16)
+			data[index] = int64(mixed%32) - 16
 		} else {
-			data[index] = int64(rng.Uint64())
+			data[index] = int64(mixed)
 		}
 	}
 	if pattern == "sorted" || pattern == "reverse" {

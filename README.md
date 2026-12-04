@@ -50,31 +50,86 @@ added as their workloads are defined and verified.
 
 ### Sorting
 
-Median elapsed time per sort for 4,096 `int64` values. Inputs are deterministic:
-full-range random values, ascending values, descending values, and duplicate-
-heavy values drawn from 32 distinct integers. Copying the input back before
-each iteration is outside the timed region. Each value is the median of three
-200 ms benchmark samples, reported in ns/op. A sorted-order preflight runs
-before timing; package tests validate outputs and stability where promised.
+Median elapsed time per sort for 4,096 `int64` values. Go and Goose receive the
+same deterministic full-range random values, ascending values, descending
+values, and duplicate-heavy values drawn from 32 distinct integers. Input
+copying and reference construction are outside the timed region. Each cell is
+the median `[minimum–maximum]` of three 200 ms samples in ns/op. Every algorithm
+is checked element-by-element against a reference before timing and again
+after each sample. Goose is ahead-of-time compiled with `goose build -O2`.
 
-Environment: Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X. These are Go results;
-the matching Goose sort implementations are not included in these timings. Run
-the same Go comparison with `make go-bench-sort`.
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. `slices.Sort` is shown as a Go-only standard-library baseline; the other
+rows compare the matching generic Go and Goose implementations. Run with
+`make go-bench-sort` and `make goose-bench-sort`.
 
-| Algorithm | Random | Sorted | Reverse | 32-value duplicates |
-|---|---:|---:|---:|---:|
-| Go `slices.Sort` baseline | 142,344 | 2,708 | 3,937 | 24,078 |
-| Signed 64-bit LSD radix | 127,609 | 119,148 | 110,571 | 85,502 |
-| Pattern-defeating quicksort | 218,336 | 9,172 | 10,692 | 81,353 |
-| Introspective three-way quicksort | 262,530 | 557,024 | 375,176 | 84,711 |
-| TimSort run merge | 268,571 | 9,869 | 12,119 | 190,566 |
-| Stable merge sort | 290,735 | 120,964 | 123,495 | 223,609 |
-| Heap sort | 366,929 | 297,553 | 269,295 | 357,400 |
-| Shell sort | 329,109 | 98,699 | 129,203 | 207,247 |
-| Comb sort | 364,694 | 223,310 | 246,309 | 253,601 |
-| Stable in-place merge sort | 707,655 | 19,092 | 193,160 | 510,768 |
-| Insertion sort | 1,278,834 | 4,618 | 2,436,610 | 1,161,835 |
-| Cocktail sort | 13,073,246 | 11,786 | 16,643,010 | 12,341,186 |
+Random input:
+
+| Algorithm | Go median ns/op [min–max] | Goose median ns/op [min–max] |
+|---|---:|---:|
+| Go `slices.Sort` baseline | 131,467 [129,464–131,644] | — |
+| Signed 64-bit LSD radix | 110,512 [109,235–116,935] | 81,471 [80,444–81,887] |
+| Pattern-defeating quicksort | 196,646 [195,898–198,979] | 109,756 [108,337–112,582] |
+| Introspective three-way quicksort | 231,214 [229,197–232,188] | 115,076 [114,770–117,165] |
+| TimSort run merge | 260,872 [252,514–266,611] | 154,739 [151,982–157,426] |
+| Stable merge sort | 254,398 [254,125–256,212] | 153,235 [149,260–154,164] |
+| Heap sort | 301,536 [298,828–302,661] | 161,347 [159,286–163,426] |
+| Shell sort | 313,312 [309,774–316,757] | 189,157 [188,246–191,831] |
+| Comb sort | 352,623 [352,211–355,276] | 180,665 [179,051–193,033] |
+| Stable in-place merge sort | 636,394 [632,987–645,744] | 455,318 [454,401–458,342] |
+| Insertion sort | 1,112,255 [1,081,015–1,217,303] | 24,756,790 [23,362,957–28,355,988] |
+| Cocktail sort | 12,366,418 [12,258,845–12,788,693] | 4,193,782 [3,950,491–4,236,082] |
+
+Ascending input:
+
+| Algorithm | Go median ns/op [min–max] | Goose median ns/op [min–max] |
+|---|---:|---:|
+| Go `slices.Sort` baseline | 2,869 [2,507–3,047] | — |
+| Signed 64-bit LSD radix | 120,083 [119,463–120,320] | 68,588 [66,396–69,537] |
+| Pattern-defeating quicksort | 9,235 [8,745–9,419] | 2,062 [2,043–2,073] |
+| Introspective three-way quicksort | 479,105 [472,375–517,647] | 35,936 [35,506–36,193] |
+| TimSort run merge | 9,505 [9,445–9,940] | 1,094 [1,084–1,172] |
+| Stable merge sort | 123,704 [116,790–134,163] | 49,535 [48,043–50,929] |
+| Heap sort | 263,121 [257,075–268,511] | 135,670 [135,035–138,869] |
+| Shell sort | 95,256 [83,147–98,555] | 27,431 [27,005–31,763] |
+| Comb sort | 203,921 [202,973–220,149] | 50,661 [50,043–50,692] |
+| Stable in-place merge sort | 16,035 [16,007–17,742] | 10,260 [9,756–10,368] |
+| Insertion sort | 4,718 [4,554–4,805] | 2,973 [2,943–2,977] |
+| Cocktail sort | 8,722 [8,657–8,783] | 2,046 [2,016–2,067] |
+
+Descending input:
+
+| Algorithm | Go median ns/op [min–max] | Goose median ns/op [min–max] |
+|---|---:|---:|
+| Go `slices.Sort` baseline | 3,835 [3,785–4,076] | — |
+| Signed 64-bit LSD radix | 107,638 [106,499–110,825] | 65,786 [64,612–66,292] |
+| Pattern-defeating quicksort | 9,306 [9,302–10,971] | 3,036 [3,006–3,138] |
+| Introspective three-way quicksort | 403,186 [402,009–414,243] | 35,506 [34,412–38,694] |
+| TimSort run merge | 11,722 [11,350–12,209] | 3,048 [3,022–3,103] |
+| Stable merge sort | 125,313 [119,517–128,191] | 49,519 [47,062–49,676] |
+| Heap sort | 302,459 [292,080–314,743] | 139,314 [137,743–146,858] |
+| Shell sort | 142,448 [131,150–154,256] | 39,795 [38,192–41,030] |
+| Comb sort | 262,502 [253,310–265,924] | 65,727 [62,161–65,890] |
+| Stable in-place merge sort | 199,813 [198,889–208,314] | 118,557 [116,647–120,380] |
+| Insertion sort | 2,502,475 [2,134,777–2,882,594] | 48,727,950 [47,688,098–48,760,727] |
+| Cocktail sort | 15,744,973 [15,439,869–19,457,880] | 4,264,914 [4,074,599–4,378,527] |
+
+32-value duplicate input:
+
+| Algorithm | Go median ns/op [min–max] | Goose median ns/op [min–max] |
+|---|---:|---:|
+| Go `slices.Sort` baseline | 24,306 [23,791–24,816] | — |
+| Signed 64-bit LSD radix | 82,926 [80,901–84,651] | 58,754 [57,622–58,966] |
+| Pattern-defeating quicksort | 70,865 [66,266–74,216] | 20,512 [20,427–21,088] |
+| Introspective three-way quicksort | 70,270 [69,869–70,625] | 20,507 [20,447–22,175] |
+| TimSort run merge | 196,638 [190,818–203,575] | 110,919 [108,573–112,207] |
+| Stable merge sort | 219,140 [214,468–220,292] | 105,452 [104,071–106,303] |
+| Heap sort | 289,734 [279,761–310,895] | 153,163 [153,091–153,171] |
+| Shell sort | 191,310 [188,257–192,385] | 98,504 [93,345–103,802] |
+| Comb sort | 254,780 [251,617–256,876] | 101,096 [99,827–103,140] |
+| Stable in-place merge sort | 482,244 [480,773–484,487] | 347,852 [334,392–352,894] |
+| Insertion sort | 1,062,444 [1,020,144–1,079,569] | 23,125,095 [23,090,858–23,382,911] |
+| Cocktail sort | 12,079,369 [12,070,770–12,221,516] | 4,065,479 [4,045,956–4,157,304] |
 
 Worst-case operation cost and auxiliary storage for the same sorting category:
 

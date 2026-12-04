@@ -53,6 +53,18 @@ if (operation === 'go-test') {
     'test', '-run=^$', '-bench=^BenchmarkSortComparison$', '-benchmem',
     '-benchtime=200ms', '-count=3', './algorithms',
   ]);
+} else if (operation === 'goose-bench-sort') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-sort-'));
+  const executable = path.join(temporaryDirectory, 'sort');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/algorithms/sort_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-bench-search') {
   run('go', [
     'test', '-run=^$', '-bench=^BenchmarkSearchComparison$', '-benchmem',
