@@ -52,10 +52,10 @@ local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
 selection, searching, suffix-array construction, hash maps, priority queues,
 integer predecessor sets, minimum spanning forests, ordered maps, static range
-quantiles, static range minimum queries, exact byte-pattern search, point-to-point
-shortest paths, K-shortest loopless routes, two edge-disjoint routes, strongly
-connected components, and maximum flow. More categories will be added as their
-workloads are defined and verified.
+quantiles, static range minimum queries, exact and multi-pattern byte search,
+point-to-point shortest paths, K-shortest loopless routes, two edge-disjoint
+routes, strongly connected components, and maximum flow. More categories will
+be added as their workloads are defined and verified.
 
 ### Sorting
 
@@ -291,6 +291,54 @@ Boyer–Moore often skips much of a high-entropy text, as the random-byte fixtur
 shows, but this implementation does not use the Galil rule, so periodic inputs
 with many overlapping matches can trigger repeated comparisons. See the
 [original Boyer–Moore paper](https://www.cs.utexas.edu/~moore/publications/fstrpos.pdf).
+
+### Multi-pattern byte search
+
+Each strategy reports all `(pattern ID, byte offset)` matches for the same
+262,144-byte SplitMix64 text over a four-byte alphabet and a dictionary of 32
+seven-byte patterns sharing the `ABCD` prefix. Each pattern is inserted once at
+a separate offset; the independent naive reference and both implementations
+agree on all 538 matches and the shared match checksum `2,138,320,314` (the sum
+of `pattern ID × (N + 1) + offset`). This measures a one-shot lookup: each
+operation builds the matcher or automaton and searches the text. Output
+allocation is included. The Go samples use `go test -benchmem -benchtime=1s
+-count=3`; Goose is ahead-of-time compiled with `goose build -O2` and uses three
+1 s samples.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Timings are median ns/operation with the minimum and maximum of three
+samples. The Go benchmark also reports allocation totals; Goose allocation data
+is not included because its custom runner does not expose a comparable metric.
+Run with `make go-bench-multi-pattern-search` and
+`make goose-bench-multi-pattern-search`.
+
+| Strategy | Matches | Go median ns/op [min–max] | Go B/op / allocs | Goose median ns/op [min–max] |
+|---|---:|---:|---:|---:|
+| Aho–Corasick | 538 | 8,055,900 [7,980,771–8,325,364] | 77,330 / 146 | 2,115,958 [2,045,701–2,139,844] |
+| Repeated KMP, 32 patterns | 538 | 43,112,043 [41,232,506–44,177,147] | 13,568 / 268 | 37,921,019 [36,775,278–37,991,669] |
+
+Let `n` be text length, `q` the number of patterns, `L` their total length,
+`m` the longest pattern, `k` the number of matches, and `σ = 256` the byte
+alphabet. Bounds below describe the current sparse implementations; output
+storage is listed separately.
+
+| Strategy | Build/setup | Search after setup | Retained index space |
+|---|---:|---:|---:|
+| Aho–Corasick, Go map transitions | O(Lm) expected upper bound for trie and failure-link construction | O(n + k) expected | O(L) |
+| Aho–Corasick, Goose linked-byte edges | O(Lmσ) upper bound for trie and failure-link construction | O(nσ + k) upper bound | O(L) |
+| Repeated KMP | O(L) | O(qn + k) | O(L) |
+
+The classic Aho–Corasick automaton scans one text pass and reports matches via
+failure/output links; see the [1975 paper by Aho and Corasick](https://par.cse.nsysu.edu.tw/resource/paper/2022/220913/Efficient%20String%20Matching%20an%20Aid%20to%20Bibliographic%20Search.pdf).
+The Go implementation uses hash-map transitions, while Goose walks each state's
+linked edge list, so the byte-alphabet factor is explicit in the Goose bounds.
+Repeated KMP preprocesses each pattern once per operation, then makes a separate
+linear scan of the text for every pattern. Aho–Corasick materializes one `O(k)`
+match slice; the repeated-KMP benchmark processes one pattern's `O(k_i)` offsets
+at a time, for `O(max k_i)` live output storage and `O(k)` total output volume.
+On this one-shot fixture, Aho–Corasick is about 5.4× faster in Go and 17.9×
+faster in Goose; the repeated-KMP path uses less Go output memory but makes more
+small allocations.
 
 ### Suffix-array construction
 

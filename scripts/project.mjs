@@ -199,6 +199,37 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-multi-pattern-search') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-multi-pattern-search-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestMultiPatternSearchComparisonFixture$', './stringindex',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'go-bench-multi-pattern-search') {
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-multi-pattern-search-go-cache-'));
+  try {
+    run('go', [
+      'test', '-run=^TestMultiPatternSearchComparisonFixture$', '-bench=^BenchmarkMultiPatternSearchComparison$', '-benchmem',
+      '-benchtime=1s', '-count=3', './stringindex',
+    ], root, { ...process.env, GOCACHE: path.join(temporaryDirectory, 'cache') });
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-multi-pattern-search') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-multi-pattern-search-'));
+  const executable = path.join(temporaryDirectory, 'multi-pattern-search');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/stringindex/multi_pattern_search_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-test-pattern-search') {
   const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-pattern-search-go-cache-'));
   try {
