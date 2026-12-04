@@ -259,7 +259,7 @@ go-format-berlekamp-massey:
 	node scripts/format-go.mjs algorithms/berlekamp_massey.go algorithms/berlekamp_massey_test.go
 
 go-format-bitwise-convolution:
-	node scripts/format-go.mjs algorithms/bitwise_convolution.go algorithms/bitwise_convolution_test.go
+	node scripts/format-go.mjs algorithms/bitwise_convolution.go algorithms/bitwise_convolution_test.go algorithms/bitwise_convolution_bench_test.go
 
 go-format-subset-convolution:
 	node scripts/format-go.mjs algorithms/subset_convolution.go algorithms/subset_convolution_test.go

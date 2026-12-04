@@ -104,8 +104,9 @@ Comparisons are grouped by operation category so alternatives have the same
 input and workload. Each category reports its operation complexity alongside
 local measurements. Results are reference measurements for this machine and
 toolchain, not universal rankings. Measured tables currently cover sorting,
-selection, searching, polynomial convolution, suffix-array construction, hash maps, priority queues,
-integer predecessor sets, minimum spanning forests, ordered maps, static range
+selection, searching, polynomial convolution, bitwise convolution, suffix-array
+construction, hash maps, priority queues, integer predecessor sets, minimum
+spanning forests, ordered maps, static range
 quantiles, static range minimum queries, exact and multi-pattern byte search,
 point-to-point shortest paths, K-shortest loopless routes, two edge-disjoint
 routes, strongly connected components, and maximum flow. More categories will
@@ -430,6 +431,53 @@ use `L`, the next power of two at least `n+m−1`, for the NTT.
 |---|---:|---:|
 | Schoolbook | O(n²) | O(n) output |
 | Number-theoretic transform | O(n log n) | O(n) |
+
+### Bitwise convolution
+
+The XOR, OR, and AND workloads combine equal-length power-of-two arrays of `n` residues
+modulo 998244353 and return `n` residues. Go and Goose use the same deterministic
+SplitMix64 inputs, reduced modulo the field. Inputs and correctness checks are
+outside the timed region. For `n ≤ 1,024`, each fast result is compared at every
+index with the quadratic reference; at `n = 32,768`, the transform-domain
+product identity is checked at every index. All sizes also check a fixed weighted
+checksum and the middle output coefficient. The large case omits the quadratic
+baseline. Each cell is the median `[minimum–maximum]` across three 200 ms samples
+in ns/op; Go reports allocations, while the current Goose benchmark does not
+report allocation counters. Goose is ahead-of-time compiled with `goose build -O2`.
+
+Environment: Go 1.26.4, Goose v2026.4 with GCC 13.3.0, Linux/amd64, AMD Ryzen 9
+5950X. Run `make go-test-bitwise-convolution` and
+`make goose-test-bitwise-convolution` for correctness checks, or run
+`make go-bench-bitwise-convolution` and
+`make goose-bench-bitwise-convolution` for measurements.
+
+| Input size per operand | Operation | Method | Go median ns/op [min–max] | Go B/op (allocs/op) | Goose median ns/op [min–max] | Verified checksum |
+|---:|---|---|---:|---:|---:|---:|
+| 256 | XOR | Pairwise | 187,543 [181,370–201,799] | 1,024 (1) | 180,493 [179,396–187,291] | 65,629,163 |
+| 256 | XOR | Transform | 6,158 [5,924–6,481] | 3,072 (3) | 5,012 [4,873–5,442] | 65,629,163 |
+| 256 | OR | Pairwise | 194,923 [189,108–195,945] | 1,024 (1) | 166,229 [160,424–170,978] | 896,705,339 |
+| 256 | OR | Transform | 7,513 [6,673–7,672] | 3,072 (3) | 6,818 [6,692–7,835] | 896,705,339 |
+| 256 | AND | Pairwise | 237,435 [236,494–248,910] | 1,024 (1) | 177,199 [177,041–180,442] | 677,929,412 |
+| 256 | AND | Transform | 6,855 [6,669–7,589] | 3,072 (3) | 7,207 [6,758–7,379] | 677,929,412 |
+| 1,024 | XOR | Pairwise | 3,230,158 [3,037,064–3,376,480] | 4,096 (1) | 2,621,933 [2,586,810–2,689,815] | 406,789,996 |
+| 1,024 | XOR | Transform | 28,955 [27,889–29,639] | 12,288 (3) | 21,464 [20,974–22,081] | 406,789,996 |
+| 1,024 | OR | Pairwise | 3,388,974 [3,314,005–3,524,369] | 4,096 (1) | 2,493,385 [2,434,930–2,589,374] | 564,429,145 |
+| 1,024 | OR | Transform | 33,303 [33,199–34,084] | 12,288 (3) | 53,668 [51,790–60,535] | 564,429,145 |
+| 1,024 | AND | Pairwise | 3,773,735 [3,223,527–3,935,117] | 4,096 (1) | 2,741,160 [2,718,569–2,832,172] | 481,093,146 |
+| 1,024 | AND | Transform | 34,444 [33,987–36,222] | 12,288 (3) | 49,811 [47,953–54,036] | 481,093,146 |
+| 32,768 | XOR | Transform | 1,261,209 [1,245,548–1,307,121] | 393,216 (3) | 898,613 [877,643–977,738] | 56,792,570 |
+| 32,768 | OR | Transform | 1,378,068 [1,365,498–1,438,358] | 393,216 (3) | 3,209,967 [3,192,509–3,326,542] | 417,886,250 |
+| 32,768 | AND | Transform | 1,452,771 [1,447,549–1,454,310] | 393,216 (3) | 3,124,357 [3,104,083–3,149,036] | 198,763,499 |
+
+Operation bounds for dense inputs of length `n`. The pairwise baseline tests
+each input-index pair; the fast methods use an XOR Walsh–Hadamard transform or
+subset/superset zeta and Möbius transforms.
+
+| Method | XOR time | OR time | AND time | Extra space |
+|---|---:|---:|---:|---:|
+| Pairwise reference | O(n²) | O(n²) | O(n²) | O(n) output |
+| Walsh–Hadamard | O(n log n) | — | — | O(n) |
+| Subset/superset zeta and Möbius transforms | — | O(n log n) | O(n log n) | O(n) |
 
 ### Suffix-array construction
 

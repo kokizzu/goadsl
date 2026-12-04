@@ -442,6 +442,41 @@ if (operation === 'go-test') {
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
+} else if (operation === 'go-test-bitwise-convolution') {
+  run('go', ['test', '-v', '-run=^TestBitwiseConvolutionBenchmarkFixtures$', './algorithms']);
+} else if (operation === 'go-bench-bitwise-convolution') {
+  run('go', [
+    'test', '-run=^TestBitwiseConvolutionBenchmarkFixtures$', '-bench=^BenchmarkBitwiseConvolution$', '-benchmem',
+    '-benchtime=200ms', '-count=3', './algorithms',
+  ]);
+} else if (operation === 'goose-test-bitwise-convolution') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-bitwise-convolution-check-'));
+  const executable = path.join(temporaryDirectory, 'check-bitwise-convolution');
+  try {
+    run(compiler, [
+      'build', '-O2', '-o', path.join(temporaryDirectory, 'bitwise-convolution'),
+      path.join(root, 'goose/algorithms/bitwise_convolution_bench.goose'),
+    ]);
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/algorithms/ntt.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+} else if (operation === 'goose-bench-bitwise-convolution') {
+  const compiler = await gooseCompiler();
+  run(compiler, ['version']);
+  run(compiler, ['toolchain']);
+  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'goadsl-goose-bitwise-convolution-'));
+  const executable = path.join(temporaryDirectory, 'bitwise-convolution');
+  try {
+    run(compiler, ['build', '-O2', '-o', executable, path.join(root, 'goose/algorithms/bitwise_convolution_bench.goose')]);
+    run(executable, []);
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
 } else if (operation === 'go-vet') {
   run('go', ['vet', './...']);
 } else if (operation === 'go-bench-sort') {
