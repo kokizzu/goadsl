@@ -576,7 +576,7 @@ fn reverse_range<T>(data: T[>..]&, start: i64, end: i64) {
     }
 }
 
-const IN_PLACE_MERGE_THRESHOLD: i64 = 16;
+const IN_PLACE_MERGE_THRESHOLD: i64 = 32;
 
 fn rotate_range<T>(data: T[>..]&, first: i64, middle: i64, last: i64) {
     reverse_range(data, first, middle);
