@@ -65,6 +65,15 @@ fn main() {
         for found in seen { assert(found); }
     }
 
+    var public_sorted = copy(original);
+    in_place_merge_sort(public_sorted, in_place_merge_item_less);
+    for index in 1..public_sorted.len {
+        assert(public_sorted[index - 1].key <= public_sorted[index].key);
+        if public_sorted[index - 1].key == public_sorted[index].key {
+            assert(public_sorted[index - 1].position < public_sorted[index].position);
+        }
+    }
+
     var descending = copy(original);
     in_place_merge_sort_with_threshold(descending, 32, in_place_merge_item_greater);
     for index in 1..descending.len {
