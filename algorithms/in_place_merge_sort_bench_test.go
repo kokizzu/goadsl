@@ -99,6 +99,14 @@ func benchmarkInPlaceMergeType[T comparable](b *testing.B, keys []int64, makeIte
 		{name: "Hybrid128", sort: func(data []T) { inPlaceMergeSortWithThreshold(data, less, 128) }},
 		{name: "Hybrid256", sort: func(data []T) { inPlaceMergeSortWithThreshold(data, less, 256) }},
 		{name: "Hybrid512", sort: func(data []T) { inPlaceMergeSortWithThreshold(data, less, 512) }},
+		{name: "SymMerge0", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 0) }},
+		{name: "SymMerge8", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 8) }},
+		{name: "SymMerge16", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 16) }},
+		{name: "SymMerge32", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 32) }},
+		{name: "SymMerge64", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 64) }},
+		{name: "SymMerge128", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 128) }},
+		{name: "SymMerge256", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 256) }},
+		{name: "SymMerge512", sort: func(data []T) { inPlaceMergeSymmetricSortWithThreshold(data, less, 512) }},
 		{name: "StableMergeSort", sort: func(data []T) { StableMergeSort(data, less) }},
 		{name: "SlicesSortStableFunc", sort: func(data []T) {
 			slices.SortStableFunc(data, func(a, c T) int {

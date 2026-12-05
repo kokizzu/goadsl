@@ -45,12 +45,41 @@ fn main() {
         for found in seen { assert(found); }
     }
 
+    for threshold in [0, 8, 16, 32, 64, 128, 256, 512] {
+        var values = copy(original);
+        in_place_merge_symmetric_sort_with_threshold(values, threshold, in_place_merge_item_less);
+        var seen: bool[>..] = [];
+        for _ in original.len { seen.push(false); }
+        for index in values.len {
+            let value = values[index];
+            assert(value.position >= 0 && value.position < values.len);
+            assert(!seen[value.position]);
+            seen[value.position] = true;
+            if index > 0 {
+                assert(values[index - 1].key <= value.key);
+                if values[index - 1].key == value.key {
+                    assert(values[index - 1].position < value.position);
+                }
+            }
+        }
+        for found in seen { assert(found); }
+    }
+
     var descending = copy(original);
     in_place_merge_sort_with_threshold(descending, 32, in_place_merge_item_greater);
     for index in 1..descending.len {
         assert(descending[index - 1].key >= descending[index].key);
         if descending[index - 1].key == descending[index].key {
             assert(descending[index - 1].position < descending[index].position);
+        }
+    }
+
+    var symmetric_descending = copy(original);
+    in_place_merge_symmetric_sort_with_threshold(symmetric_descending, 64, in_place_merge_item_greater);
+    for index in 1..symmetric_descending.len {
+        assert(symmetric_descending[index - 1].key >= symmetric_descending[index].key);
+        if symmetric_descending[index - 1].key == symmetric_descending[index].key {
+            assert(symmetric_descending[index - 1].position < symmetric_descending[index].position);
         }
     }
 
@@ -63,11 +92,19 @@ fn main() {
     partial.push(InPlaceMergeItem { key: 3, position: 5 });
     partial.push(InPlaceMergeItem { key: 4, position: 6 });
     partial.push(InPlaceMergeItem { key: 99, position: 7 });
+    var symmetric_partial = copy(partial);
     inplace_merge(partial, 1, 4, 7, 32, in_place_merge_item_less);
     assert(partial[0].key == -1 && partial[1].key == 1);
     assert(partial[2].key == 2 && partial[2].position == 4);
     assert(partial[3].key == 3 && partial[3].position == 2);
     assert(partial[4].key == 3 && partial[4].position == 5);
     assert(partial[5].key == 4 && partial[6].key == 5 && partial[7].key == 99);
+
+    inplace_merge_symmetric(symmetric_partial, 1, 4, 7, 32, in_place_merge_item_less);
+    assert(symmetric_partial[0].key == -1 && symmetric_partial[1].key == 1);
+    assert(symmetric_partial[2].key == 2 && symmetric_partial[2].position == 4);
+    assert(symmetric_partial[3].key == 3 && symmetric_partial[3].position == 2);
+    assert(symmetric_partial[4].key == 3 && symmetric_partial[4].position == 5);
+    assert(symmetric_partial[5].key == 4 && symmetric_partial[6].key == 5 && symmetric_partial[7].key == 99);
     print("Goose hybrid in-place merge sort: ok");
 }

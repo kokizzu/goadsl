@@ -66,8 +66,20 @@ fn merge_bench_threshold(method: i64) -> i64 {
     return 2147483647;
 }
 
+fn merge_bench_symmetric_threshold(method: i64) -> i64 {
+    if method == 10 { return 0; }
+    if method == 11 { return 8; }
+    if method == 12 { return 16; }
+    if method == 13 { return 32; }
+    if method == 14 { return 64; }
+    if method == 15 { return 128; }
+    if method == 16 { return 256; }
+    return 512;
+}
+
 fn merge_bench_sort(method: i64, values: i64[>..]&) {
     if method == 9 { stable_merge_sort(values, less_i64); }
+    else if method >= 10 { in_place_merge_symmetric_sort_with_threshold(values, merge_bench_symmetric_threshold(method), less_i64); }
     else { in_place_merge_sort_with_threshold(values, merge_bench_threshold(method), less_i64); }
 }
 
@@ -111,7 +123,7 @@ fn merge_bench_emit(method: u8[:], pattern: u8[:], size: i64, samples: i64[3]) {
 fn main() {
     let sizes: i64[7] = [16, 32, 128, 1024, 10000, 100000, 1000000];
     let pattern_names = ["random", "ascending", "descending", "nearly-sorted", "duplicate-heavy", "all-identical", "two-interleaved-runs"];
-    let method_names = ["OriginalRotation", "Hybrid8", "Hybrid16", "Hybrid32", "Hybrid64", "Hybrid128", "Hybrid256", "Hybrid512", "PureInsertion", "StableMergeSort"];
+    let method_names = ["OriginalRotation", "Hybrid8", "Hybrid16", "Hybrid32", "Hybrid64", "Hybrid128", "Hybrid256", "Hybrid512", "PureInsertion", "StableMergeSort", "SymMerge0", "SymMerge8", "SymMerge16", "SymMerge32", "SymMerge64", "SymMerge128", "SymMerge256", "SymMerge512"];
     print("algorithm\tN\tdistribution\tmedian_ns_op\tmin_ns_op\tmax_ns_op");
     for size_index in sizes.len {
         let size = sizes[size_index];

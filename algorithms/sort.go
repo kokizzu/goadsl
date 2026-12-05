@@ -244,14 +244,15 @@ func StableMergeSort[T any](data []T, less Less[T]) {
 	}
 }
 
-const inPlaceMergeSortThreshold = 32
+const inPlaceMergeSortThreshold = 16
 
 // InPlaceMergeSort is a stable, allocation-free merge sort. Small merges use
-// overlapping copies; larger merges use recursive rotations. It makes O(n log n)
-// worst-case comparisons and O(n log² n) element movements, with O(log n) stack
-// space for recursive merging and no temporary merge buffer.
+// overlapping copies; larger merges use SymMerge's symmetric partitions and
+// block-swap rotations. It makes O(n log n) worst-case comparisons and
+// O(n log² n) element movements, with O(log n) stack space for recursive
+// merging and no temporary merge buffer.
 func InPlaceMergeSort[T any](data []T, less Less[T]) {
-	inPlaceMergeSortWithThreshold(data, less, inPlaceMergeSortThreshold)
+	inPlaceMergeSymmetricSortWithThreshold(data, less, inPlaceMergeSortThreshold)
 }
 
 func inPlaceMergeSortWithThreshold[T any](data []T, less Less[T], threshold int) {
@@ -261,6 +262,21 @@ func inPlaceMergeSortWithThreshold[T any](data []T, less Less[T], threshold int)
 			mid := lo + width
 			hi := min(lo+2*width, n)
 			inPlaceMerge(data, lo, mid, hi, threshold, less)
+		}
+		if width > n/2 {
+			break
+		}
+		width *= 2
+	}
+}
+
+func inPlaceMergeSymmetricSortWithThreshold[T any](data []T, less Less[T], threshold int) {
+	n := len(data)
+	for width := 1; width < n; {
+		for lo := 0; lo+width < n; lo += 2 * width {
+			mid := lo + width
+			hi := min(lo+2*width, n)
+			inPlaceMergeSymmetric(data, lo, mid, hi, threshold, less)
 		}
 		if width > n/2 {
 			break
@@ -678,6 +694,100 @@ func insertionMerge[T any](data []T, first, middle, last int, less Less[T]) {
 
 		i++
 		j++
+	}
+}
+
+// inPlaceMergeSymmetric uses SymMerge's symmetric binary partitioning and
+// block-swap rotations to merge two adjacent sorted runs stably.
+func inPlaceMergeSymmetric[T any](data []T, first, middle, last, threshold int, less Less[T]) {
+	if first == middle || middle == last || !less(data[middle], data[middle-1]) {
+		return
+	}
+	if threshold > 0 && last-first <= threshold {
+		insertionMerge(data, first, middle, last, less)
+		return
+	}
+
+	if middle-first == 1 {
+		lo, hi := middle, last
+		for lo < hi {
+			mid := lo + (hi-lo)/2
+			if less(data[mid], data[first]) {
+				lo = mid + 1
+			} else {
+				hi = mid
+			}
+		}
+		for at := first; at < lo-1; at++ {
+			data[at], data[at+1] = data[at+1], data[at]
+		}
+		return
+	}
+	if last-middle == 1 {
+		lo, hi := first, middle
+		for lo < hi {
+			mid := lo + (hi-lo)/2
+			if !less(data[middle], data[mid]) {
+				lo = mid + 1
+			} else {
+				hi = mid
+			}
+		}
+		for at := middle; at > lo; at-- {
+			data[at], data[at-1] = data[at-1], data[at]
+		}
+		return
+	}
+
+	mid := first + (last-first)/2
+	n := mid + middle
+	var start, right int
+	if middle > mid {
+		start = n - last
+		right = mid
+	} else {
+		start = first
+		right = middle
+	}
+	p := n - 1
+	for start < right {
+		cut := start + (right-start)/2
+		if !less(data[p-cut], data[cut]) {
+			start = cut + 1
+		} else {
+			right = cut
+		}
+	}
+
+	end := n - start
+	if start < middle && middle < end {
+		rotateByBlockSwaps(data, start, middle, end)
+	}
+	if first < start && start < mid {
+		inPlaceMergeSymmetric(data, first, start, mid, threshold, less)
+	}
+	if mid < end && end < last {
+		inPlaceMergeSymmetric(data, mid, end, last, threshold, less)
+	}
+}
+
+func rotateByBlockSwaps[T any](data []T, first, middle, last int) {
+	left, right := middle-first, last-middle
+	for left != right {
+		if left > right {
+			swapRanges(data, middle-left, middle, right)
+			left -= right
+		} else {
+			swapRanges(data, middle-left, middle+right-left, left)
+			right -= left
+		}
+	}
+	swapRanges(data, middle-left, middle, left)
+}
+
+func swapRanges[T any](data []T, first, second, length int) {
+	for offset := 0; offset < length; offset++ {
+		data[first+offset], data[second+offset] = data[second+offset], data[first+offset]
 	}
 }
 

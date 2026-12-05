@@ -64,7 +64,7 @@ function summarizeInPlaceMergeGoBench(output) {
     });
   }
 
-  const methods = ['OriginalRotation', 'Hybrid8', 'Hybrid16', 'Hybrid32', 'Hybrid64', 'Hybrid128', 'Hybrid256', 'Hybrid512', 'StableMergeSort', 'SlicesSortStableFunc'];
+  const methods = ['OriginalRotation', 'Hybrid8', 'Hybrid16', 'Hybrid32', 'Hybrid64', 'Hybrid128', 'Hybrid256', 'Hybrid512', 'SymMerge0', 'SymMerge8', 'SymMerge16', 'SymMerge32', 'SymMerge64', 'SymMerge128', 'SymMerge256', 'SymMerge512', 'StableMergeSort', 'SlicesSortStableFunc'];
   const aggregate = [];
   for (const method of methods) {
     const ratios = [];
@@ -92,11 +92,11 @@ function summarizeInPlaceMergeGoBench(output) {
     'struct64/N=1000000/random',
     'struct128/N=1000000/random',
   ].filter(workload => rows.has(`BenchmarkInPlaceMergeSort/${workload}/OriginalRotation`));
-  const representativeMethods = ['OriginalRotation', 'PureInsertion', 'Hybrid8', 'Hybrid16', 'Hybrid32', 'Hybrid64', 'Hybrid128', 'Hybrid256', 'Hybrid512', 'StableMergeSort', 'SlicesSortStableFunc'];
+  const representativeMethods = ['OriginalRotation', 'PureInsertion', 'Hybrid8', 'Hybrid16', 'Hybrid32', 'Hybrid64', 'Hybrid128', 'Hybrid256', 'Hybrid512', 'SymMerge0', 'SymMerge8', 'SymMerge16', 'SymMerge32', 'SymMerge64', 'SymMerge128', 'SymMerge256', 'SymMerge512', 'StableMergeSort', 'SlicesSortStableFunc'];
   const metricWorkload = rows.has('BenchmarkInPlaceMergeSort/int64/N=10000/random/OriginalRotation')
     ? 'int64/N=10000/random'
     : 'int64/N=1000000/random';
-  const metricMethods = ['OriginalRotation', 'Hybrid32', 'StableMergeSort', 'SlicesSortStableFunc'];
+  const metricMethods = ['OriginalRotation', 'Hybrid64', 'SymMerge16', 'SymMerge64', 'StableMergeSort', 'SlicesSortStableFunc'];
 
   process.stdout.write(`Go benchmark cases: ${rows.size}; repetitions per case: ${Math.min(...[...rows.values()].map(row => row.repetitions))}–${Math.max(...[...rows.values()].map(row => row.repetitions))}. Input construction and restoration are outside timed sorting.\n`);
   process.stdout.write('\nGeometric mean speedup versus original rotation merge across matching workloads (higher is faster):\n');
@@ -117,8 +117,8 @@ function summarizeInPlaceMergeGoBench(output) {
     const row = rows.get(`BenchmarkInPlaceMergeSort/${metricWorkload}/${method}`);
     if (row) process.stdout.write(`${method}\t${Math.round(row.ns)}\t${Math.round(row.bytes)}\t${row.allocs.toFixed(2)}\n`);
   }
-  const bestHybrid = aggregate.find(item => item.method.startsWith('Hybrid'));
-  process.stdout.write(`\nBest aggregate hybrid: ${bestHybrid.method} (${bestHybrid.geometricMean.toFixed(3)}× geometric mean speedup). Pure insertion runs only through N=128 and is excluded from the aggregate ranking.\n`);
+  const bestInPlace = aggregate.find(item => item.method.startsWith('Hybrid') || item.method.startsWith('SymMerge') || item.method === 'OriginalRotation');
+  process.stdout.write(`\nBest aggregate in-place candidate: ${bestInPlace.method} (${bestInPlace.geometricMean.toFixed(3)}× geometric mean speedup). Pure insertion runs only through N=128 and is excluded from the aggregate ranking.\n`);
 }
 
 function summarizeInPlaceMergeGooseBench(output) {
@@ -139,7 +139,7 @@ function summarizeInPlaceMergeGooseBench(output) {
   }
   if (rows.size === 0) throw new Error('Goose benchmark output contained no parseable in-place merge results');
 
-  const methods = ['OriginalRotation', 'Hybrid8', 'Hybrid16', 'Hybrid32', 'Hybrid64', 'Hybrid128', 'Hybrid256', 'Hybrid512', 'StableMergeSort'];
+  const methods = ['OriginalRotation', 'Hybrid8', 'Hybrid16', 'Hybrid32', 'Hybrid64', 'Hybrid128', 'Hybrid256', 'Hybrid512', 'SymMerge0', 'SymMerge8', 'SymMerge16', 'SymMerge32', 'SymMerge64', 'SymMerge128', 'SymMerge256', 'SymMerge512', 'StableMergeSort'];
   const aggregate = [];
   for (const method of methods) {
     const ratios = [];
@@ -174,8 +174,8 @@ function summarizeInPlaceMergeGooseBench(output) {
   }
   const pureInsertion = rows.get('N=128/random/PureInsertion');
   if (pureInsertion) process.stdout.write(`Pure insertion N=128 random: ${Math.round(pureInsertion.ns)} ns/op (${Math.round(pureInsertion.min)}–${Math.round(pureInsertion.max)} ns/op across the three sample medians).\n`);
-  const bestHybrid = aggregate.find(item => item.method.startsWith('Hybrid'));
-  process.stdout.write(`\nBest aggregate hybrid: ${bestHybrid.method} (${bestHybrid.geometricMean.toFixed(3)}× geometric mean speedup). Pure insertion was measured only through N=128 and is excluded from the all-workload ranking.\n`);
+  const bestInPlace = aggregate.find(item => item.method.startsWith('Hybrid') || item.method.startsWith('SymMerge') || item.method === 'OriginalRotation');
+  process.stdout.write(`\nBest aggregate in-place candidate: ${bestInPlace.method} (${bestInPlace.geometricMean.toFixed(3)}× geometric mean speedup). Pure insertion was measured only through N=128 and is excluded from the all-workload ranking.\n`);
 }
 
 async function gooseFiles(directory) {
@@ -672,15 +672,15 @@ if (operation === 'go-test') {
   process.stdout.write('Running Go random-input samples at N=10,000 and N=100,000 for each element width.\n');
   const output = runCaptured('go', [
     'test', '-run=^$', '-bench=^BenchmarkInPlaceMergeSort$/(int64|struct32|struct64|struct128)/^N=(10000|100000)$/random', '-benchmem',
-    '-benchtime=10ms', '-count=3', '-timeout=180s', './algorithms',
-  ], root, process.env, 180000);
+    '-benchtime=50ms', '-count=5', '-timeout=5m', './algorithms',
+  ], root, process.env, 300000);
   summarizeInPlaceMergeGoBench(output);
 } else if (operation === 'go-bench-in-place-merge-sort-large') {
   run('go', ['version']);
   process.stdout.write('Running N=1,000,000 random inputs across int64 and 32/64/128-byte records.\n');
   const output = runCaptured('go', [
     'test', '-run=^$', '-bench=^BenchmarkInPlaceMergeSort$/(int64|struct32|struct64|struct128)/^N=1000000$/random', '-benchmem',
-    '-benchtime=10ms', '-count=3', '-timeout=5m', './algorithms',
+    '-benchtime=50ms', '-count=5', '-timeout=10m', './algorithms',
   ]);
   summarizeInPlaceMergeGoBench(output);
 } else if (operation === 'go-bench-in-place-merge-sort-pure') {

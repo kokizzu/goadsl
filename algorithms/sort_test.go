@@ -371,6 +371,74 @@ func TestInPlaceMergeThresholdVariantsMatchStableReference(t *testing.T) {
 	}
 }
 
+func TestInPlaceMergeSymmetricThresholdVariantsMatchStableReference(t *testing.T) {
+	less := func(a, b inPlaceMergeTestItem) bool { return a.key < b.key }
+	for _, threshold := range []int{0, 8, 16, 32, 64, 128, 256, 512} {
+		t.Run(fmt.Sprintf("threshold-%d", threshold), func(t *testing.T) {
+			for _, size := range []int{0, 1, 2, 3, 7, 16, 31, 32, 33, 127, 128, 129, 257, 1025, 4097} {
+				for _, distribution := range []string{"random", "ascending", "descending", "nearly-sorted", "duplicates", "identical", "interleaved"} {
+					data := inPlaceMergeTestInput(size, distribution)
+					want := slices.Clone(data)
+					slices.SortStableFunc(want, func(a, b inPlaceMergeTestItem) int {
+						if a.key < b.key {
+							return -1
+						}
+						if a.key > b.key {
+							return 1
+						}
+						return 0
+					})
+					inPlaceMergeSymmetricSortWithThreshold(data, less, threshold)
+					if !slices.Equal(data, want) {
+						t.Fatalf("size=%d distribution=%s threshold=%d: result differs from stable reference", size, distribution, threshold)
+					}
+				}
+			}
+
+			descending := inPlaceMergeTestInput(257, "random")
+			wantDescending := slices.Clone(descending)
+			slices.SortStableFunc(wantDescending, func(a, b inPlaceMergeTestItem) int {
+				if a.key > b.key {
+					return -1
+				}
+				if a.key < b.key {
+					return 1
+				}
+				return 0
+			})
+			inPlaceMergeSymmetricSortWithThreshold(descending, func(a, b inPlaceMergeTestItem) bool { return a.key > b.key }, threshold)
+			if !slices.Equal(descending, wantDescending) {
+				t.Fatalf("descending comparator threshold=%d: result differs from stable reference", threshold)
+			}
+		})
+	}
+}
+
+func TestInPlaceMergeSymmetricPartialRangeAndZeroAllocations(t *testing.T) {
+	type item struct{ key, position int }
+	data := []item{{-1, 0}, {1, 1}, {3, 2}, {5, 3}, {2, 4}, {3, 5}, {4, 6}, {99, 7}}
+	want := []item{{-1, 0}, {1, 1}, {2, 4}, {3, 2}, {3, 5}, {4, 6}, {5, 3}, {99, 7}}
+	for _, threshold := range []int{0, 8, 32, 64, 512} {
+		got := slices.Clone(data)
+		inPlaceMergeSymmetric(got, 1, 4, 7, threshold, func(a, b item) bool { return a.key < b.key })
+		if !slices.Equal(got, want) {
+			t.Fatalf("partial symmetric merge threshold=%d: got %v, want %v", threshold, got, want)
+		}
+	}
+
+	input := []int{8, 1, 4, 4, 2, 7, 0, 3, 5, 6}
+	work := make([]int, len(input))
+	for _, threshold := range []int{0, 8, 32, 64, 512} {
+		allocations := testing.AllocsPerRun(100, func() {
+			copy(work, input)
+			inPlaceMergeSymmetricSortWithThreshold(work, intLess, threshold)
+		})
+		if allocations != 0 {
+			t.Fatalf("symmetric in-place merge threshold=%d allocated %.2f objects per run, want zero", threshold, allocations)
+		}
+	}
+}
+
 type inPlaceMergeTestItem struct {
 	key, position int
 	payload       [16]byte

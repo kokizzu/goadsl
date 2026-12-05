@@ -576,7 +576,7 @@ fn reverse_range<T>(data: T[>..]&, start: i64, end: i64) {
     }
 }
 
-const IN_PLACE_MERGE_THRESHOLD: i64 = 128;
+const IN_PLACE_MERGE_THRESHOLD: i64 = 32;
 
 fn rotate_range<T>(data: T[>..]&, first: i64, middle: i64, last: i64) {
     reverse_range(data, first, middle);
@@ -629,6 +629,90 @@ recursive fn inplace_merge<T, F: fn(T, T) -> bool>(data: T[>..]&, first: i64, mi
     inplace_merge(data, new_middle, second_cut, last, threshold, F);
 }
 
+fn swap_ranges<T>(data: T[>..]&, first: i64, second: i64, length: i64) {
+    for offset in length { swap(data[first + offset], data[second + offset]); }
+}
+
+fn rotate_by_block_swaps<T>(data: T[>..]&, first: i64, middle: i64, last: i64) {
+    var left = middle - first;
+    var right = last - middle;
+    while left != right {
+        if left > right {
+            swap_ranges(data, middle - left, middle, right);
+            left -= right;
+        } else {
+            swap_ranges(data, middle - left, middle + right - left, left);
+            right -= left;
+        }
+    }
+    swap_ranges(data, middle - left, middle, left);
+}
+
+recursive fn inplace_merge_symmetric<T, F: fn(T, T) -> bool>(data: T[>..]&, first: i64, middle: i64, last: i64, threshold: i64) {
+    if first == middle || middle == last || !F(data[middle], data[middle - 1]) { return; }
+    if threshold > 0 && last - first <= threshold {
+        insertion_merge(data, first, middle, last, F);
+        return;
+    }
+
+    if middle - first == 1 {
+        var low = middle;
+        var high = last;
+        while low < high {
+            let mid = low + (high - low) / 2;
+            if F(data[mid], data[first]) { low = mid + 1; }
+            else { high = mid; }
+        }
+        var at = first;
+        while at < low - 1 {
+            swap(data[at], data[at + 1]);
+            at += 1;
+        }
+        return;
+    }
+    if last - middle == 1 {
+        var low = first;
+        var high = middle;
+        while low < high {
+            let mid = low + (high - low) / 2;
+            if !F(data[middle], data[mid]) { low = mid + 1; }
+            else { high = mid; }
+        }
+        var at = middle;
+        while at > low {
+            swap(data[at], data[at - 1]);
+            at -= 1;
+        }
+        return;
+    }
+
+    let mid = first + (last - first) / 2;
+    let n = mid + middle;
+    var start = first;
+    var right = middle;
+    if middle > mid {
+        start = n - last;
+        right = mid;
+    }
+    let p = n - 1;
+    while start < right {
+        let cut = start + (right - start) / 2;
+        if !F(data[p - cut], data[cut]) { start = cut + 1; }
+        else { right = cut; }
+    }
+
+    let end = n - start;
+    if start < middle && middle < end {
+        rotate_by_block_swaps(data, start, middle, end);
+    }
+    if first < start && start < mid {
+        inplace_merge_symmetric(data, first, start, mid, threshold, F);
+    }
+    if mid < end && end < last {
+        inplace_merge_symmetric(data, mid, end, last, threshold, F);
+    }
+}
+
 fn in_place_merge_sort_with_threshold<T, F: fn(T, T) -> bool>(data: T[>..]&, threshold: i64) {
     var width = 1;
     while width < data.len {
@@ -643,8 +727,22 @@ fn in_place_merge_sort_with_threshold<T, F: fn(T, T) -> bool>(data: T[>..]&, thr
     }
 }
 
+fn in_place_merge_symmetric_sort_with_threshold<T, F: fn(T, T) -> bool>(data: T[>..]&, threshold: i64) {
+    var width = 1;
+    while width < data.len {
+        var start = 0;
+        while start + width < data.len {
+            let middle = start + width;
+            let end = if start + width * 2 < data.len { start + width * 2 } else { data.len };
+            inplace_merge_symmetric(data, start, middle, end, threshold, F);
+            start += width * 2;
+        }
+        width *= 2;
+    }
+}
+
 fn in_place_merge_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
-	in_place_merge_sort_with_threshold(data, IN_PLACE_MERGE_THRESHOLD, F);
+	in_place_merge_symmetric_sort_with_threshold(data, IN_PLACE_MERGE_THRESHOLD, F);
 }
 
 fn stable_merge_sort<T, F: fn(T, T) -> bool>(data: T[>..]&) {
