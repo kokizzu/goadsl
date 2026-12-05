@@ -221,9 +221,9 @@ O(m log(n/m + 1)) comparisons and O((m+n) log m) swaps for run sizes m ≤ n
 in-place algorithms can achieve O(m+n) assignments, O(m log(n/m + 1))
 comparisons, and O(1) extra space ([Symvonis, *Optimal Stable Merging*](https://academic.oup.com/comjnl/article-abstract/38/8/681/335248)).
 The hybrid keeps the rotation merge for large runs and switches to insertion
-merging for short ranges. Full sweeps selected a 64-element cutoff for Go and
-32 for Goose. These are measured choices for this machine and workload mix,
-not universal performance guarantees.
+merging for short ranges. The current measurements select a 32-element cutoff
+for Go and 128 for Goose. These are measured choices for this machine and
+workload mix, not universal performance guarantees.
 
 #### In-place merge measurements
 
@@ -232,49 +232,52 @@ record initialization, and restoring the input between operations are outside
 the timed region. Go timings use three benchmark repetitions and report medians;
 Goose timings are medians of three timed samples. All times below are ns/op.
 
-The Go sweep covered all seven distributions, all seven sizes (16, 32, 128,
-1,024, 10,000, 100,000, and 1,000,000), and four element widths (int64 and
-32-, 64-, and 128-byte records). Goose covered all seven sizes and all seven
-distributions with int64 elements. Pure insertion was measured only through
-N=128 because it becomes quadratic at larger sizes. Each Go case had three
-benchmark repetitions; the harness reports their median.
+The Go sweep covered all seven distributions through N=100,000 and four
+element widths (int64 and 32-, 64-, and 128-byte records). A separate large
+input run covered random N=1,000,000 cases for all four widths. Goose covered
+all seven sizes and all seven distributions with int64 elements. Pure insertion
+was measured only through N=128 because it becomes quadratic at larger sizes.
+Each Go case had three benchmark repetitions; the harness reports their
+median.
 
 Go on this machine (Go 1.26.4, Linux/amd64, AMD Ryzen 9 5950X):
 
 | Algorithm | Random N=10,000 | Random N=100,000 | Random N=1,000,000 |
 |---|---:|---:|---:|
-| Original rotation merge | 2,649,452 | 39,068,771 | 406,344,497 |
-| Hybrid threshold 32 | 1,642,798 | 23,853,718 | 314,390,970 |
-| Hybrid threshold 64 (selected) | 1,517,346 | 21,874,964 | 248,576,552 |
-| Hybrid threshold 128 | 1,554,105 | 21,107,974 | 244,024,959 |
-| Buffered stable merge sort | 1,064,008 | 11,481,102 | 211,702,070 |
-| `slices.SortStableFunc` | 2,487,436 | 34,625,100 | 374,535,904 |
+| Original rotation merge | 4,227,658 | 44,107,814 | 615,509,480 |
+| Hybrid threshold 32 (selected) | 3,594,492 | 35,338,147 | 386,159,848 |
+| Hybrid threshold 64 | 3,821,360 | 30,806,954 | 362,202,440 |
+| Hybrid threshold 128 | 5,909,065 | 29,404,386 | 360,850,523 |
+| Buffered stable merge sort | 1,470,301 | 29,669,384 | 229,324,101 |
+| `slices.SortStableFunc` | 2,946,110 | 61,904,186 | 526,162,420 |
 
 Goose on the same host (Goose v2026.4, GCC 13.3.0):
 
 | Algorithm | Random N=10,000 | Random N=100,000 | Random N=1,000,000 |
 |---|---:|---:|---:|
-| Original rotation merge | 1,943,656 | 22,614,705 | 314,421,470 |
-| Hybrid threshold 32 (selected) | 1,189,035 | 15,346,467 | 266,534,139 |
-| Hybrid threshold 64 | 1,093,612 | 14,189,116 | 256,308,191 |
-| Hybrid threshold 128 | 894,571 | 13,901,568 | 241,199,292 |
-| Buffered stable merge sort | 604,650 | 8,710,817 | 104,833,707 |
+| Original rotation merge | 1,942,127 | 25,366,987 | 416,470,290 |
+| Hybrid threshold 32 | 1,762,534 | 19,329,123 | 295,825,953 |
+| Hybrid threshold 64 | 1,083,697 | 16,443,505 | 265,783,788 |
+| Hybrid threshold 128 (selected) | 1,018,289 | 15,741,906 | 253,522,727 |
+| Buffered stable merge sort | 839,511 | 10,844,624 | 227,108,992 |
 
-Across all 196 Go size/distribution/element-width workloads, threshold 64 had
-the best hybrid geometric-mean speedup over the original rotation merge
-(1.290×), ahead of threshold 32 (1.276×). Across all 49 Goose
-size/distribution pairs, threshold 32 led the hybrid cutoffs (1.448×), followed
-by threshold 16 (1.428×) and threshold 64 (1.410×). Threshold 64 is therefore
-the Go default and threshold 32 remains the Goose default.
+Across the 168 Go workloads through N=100,000, threshold 32 had the best
+hybrid geometric-mean speedup over the original rotation merge (1.304×), ahead
+of threshold 64 (1.291×) and threshold 128 (1.268×). On the four additional
+random N=1,000,000 Go workloads, threshold 128 led at 1.385×, narrowly ahead
+of threshold 64 (1.379×) and threshold 32 (1.355×). The wider distribution
+matrix therefore sets Go's default to 32. Across all 49 Goose
+size/distribution pairs, threshold 128 led the hybrid cutoffs (1.344×),
+followed by threshold 64 (1.309×), threshold 256 (1.293×), and threshold 32
+(1.274×), so Goose uses a 128-element default.
 
-The Go implementation remains allocation-free: at N=10,000, the original
-rotation merge and hybrid variants reported 0 B/op and 0 allocs/op. The
-buffered merge sort used 81,920 B/op and one allocation; `slices.SortStableFunc`
-reported zero allocations. Goose does not expose comparable B/op or allocs/op
-metrics through this harness.
+The Go implementation remains allocation-free: at random N=10,000, the
+original rotation merge and hybrid variants reported 0 B/op and 0 allocs/op.
+The buffered merge sort used 81,920 B/op and one allocation;
+`slices.SortStableFunc` reported zero allocations. Goose does not expose
+comparable B/op or allocs/op metrics through this harness.
 
-Pure insertion on random N=128 input measured 7,128 ns/op in Go and 3,943 ns/op
-in Goose. It is included as a small-input reference, not ranked against the
+Pure insertion is included as a small-input reference, not ranked against the
 larger-workload hybrids.
 
 Environment and benchmark commands: Go 1.26.4; Goose v2026.4 with GCC 13.3.0;
